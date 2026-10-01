@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>La búsqueda del tesoro de Camila</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,700;12..96,800&family=Caveat:wght@500;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<style>
+:root{
+  --fondo:#1E2A4A; --fondo-2:#27365F; --papel:#FFF8E7; --tinta:#1E2A4A;
+  --rosa:#FF5C8A; --sol:#FFC43D; --menta:#3CC9A0; --suave:#C9D3EE; --cerrada:#34467A;
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px); padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){ --fondo:#141C33; --fondo-2:#1E2A4A; --cerrada:#2A3862; } }
+:root[data-theme="dark"]{ --fondo:#141C33; --fondo-2:#1E2A4A; --cerrada:#2A3862; }
+html{ scroll-padding-top:env(safe-area-inset-top,0px); height:100%; }
+*,*::before,*::after{ box-sizing:inherit; }
+body{
+  margin:0; min-height:100%; background:var(--fondo); color:var(--papel);
+  font-family:"Bricolage Grotesque", system-ui, -apple-system, "Segoe UI", sans-serif;
+  background-image:radial-gradient(var(--fondo-2) 1.5px, transparent 1.5px); background-size:22px 22px;
+}
+main{ max-width:32rem; margin:0 auto; padding:2rem 1.25rem 3rem; }
+h1{ font-size:clamp(2.2rem, 9vw, 3.2rem); line-height:1; font-weight:800; margin:0 0 .5rem; letter-spacing:-.02em; }
+.sub{ color:var(--suave); margin:0 0 1.5rem; font-size:1.05rem; line-height:1.45; }
+.contador{ font-weight:700; color:var(--sol); margin:0 0 1rem; }
+
+/* Cajas */
+.cajas{ display:grid; grid-template-columns:repeat(2, 1fr); gap:.9rem; }
+@media (min-width:520px){ .cajas{ grid-template-columns:repeat(5, 1fr); } }
+.caja{
+  font:inherit; aspect-ratio:1/1; border-radius:.9rem; border:0; position:relative; overflow:hidden;
+  display:flex; flex-direction:column; align-items:center; justify-content:center; gap:.2rem;
+  background:var(--cerrada); color:var(--suave); cursor:not-allowed;
+}
+.caja .num{ font-size:2.2rem; font-weight:800; line-height:1; }
+.caja .estado{ font-size:.85rem; }
+.caja.abierta{ cursor:pointer; color:var(--tinta); background:var(--sol); box-shadow:0 5px 0 #C9921A; }
+.caja.abierta:nth-child(3n+2){ background:var(--rosa); box-shadow:0 5px 0 #C23A63; color:var(--papel); }
+.caja.abierta:nth-child(3n){ background:var(--menta); box-shadow:0 5px 0 #25977A; }
+.caja.abierta::before{ /* lazo del regalo */
+  content:""; position:absolute; inset:0 auto 0 50%; width:12%; transform:translateX(-50%); background:rgba(255,255,255,.35);
+}
+.caja.abierta:active{ transform:translateY(3px); box-shadow:none; }
+.caja.nueva{ animation:saltar .7s ease-out 2; }
+@keyframes saltar{ 0%,100%{ transform:scale(1); } 40%{ transform:scale(1.12) rotate(-3deg); } }
+.caja > *{ position:relative; }
+
+/* Video e imagen */
+.medios{ margin:0 0 1.75rem; display:grid; gap:1rem; }
+.medios video, .medios img{ display:block; width:100%; max-height:70vh; border-radius:.9rem; background:#000; box-shadow:0 6px 0 var(--sol); object-fit:contain; }
+.medios img{ background:transparent; }
+.medios .fallo{ background:var(--fondo-2); color:var(--suave); padding:1rem; border-radius:.9rem; font-size:.95rem; }
+
+/* Nota de pista */
+.nota{
+  background:var(--papel); color:var(--tinta); padding:1.75rem 1.5rem 1.5rem;
+  transform:rotate(-1.2deg); box-shadow:6px 8px 0 var(--rosa);
+  clip-path:polygon(0 3%,6% 0,14% 2%,24% 0,35% 2.5%,47% .5%,58% 2%,70% 0,82% 2%,92% .5%,100% 2.5%,100% 100%,0 100%);
+}
+.nota small{ font-weight:700; color:var(--rosa); font-size:.95rem; }
+.acertijo{ font-family:"Caveat", "Comic Sans MS", cursive; font-size:clamp(1.7rem, 7vw, 2.1rem); line-height:1.25; margin:.5rem 0 0; font-weight:700; }
+.ayuda{ margin-top:1.25rem; font-size:1rem; border-top:2px dashed #E5D9BC; padding-top:1rem; }
+button, .boton{
+  font:inherit; font-weight:700; font-size:1.05rem; border:0; cursor:pointer; border-radius:.75rem;
+  padding:.9rem 1.25rem; background:var(--sol); color:var(--tinta); text-decoration:none; display:inline-block;
+}
+button.sec{ background:transparent; color:var(--papel); border:2px solid var(--suave); }
+button:focus-visible, input:focus-visible{ outline:3px solid var(--menta); outline-offset:3px; }
+.acciones{ margin-top:2rem; display:flex; gap:.75rem; flex-wrap:wrap; }
+.final h1{ font-size:clamp(2.6rem, 12vw, 4rem); color:var(--sol); }
+.final p{ font-size:1.15rem; line-height:1.55; }
+canvas#confeti{ position:fixed; inset:0; pointer-events:none; width:100%; height:100%; }
+
+.pie{ margin-top:3rem; text-align:center; }
+.pie button{ background:transparent; color:var(--suave); font-size:.9rem; font-weight:400; padding:.5rem .9rem; border:1px solid var(--cerrada); }
+.pin{ max-width:20rem; }
+.pin input{ width:100%; font:inherit; font-size:1.4rem; letter-spacing:.3em; text-align:center; padding:.75rem; border-radius:.6rem; border:2px solid var(--suave); background:var(--papel); color:var(--tinta); }
+.error{ color:var(--rosa); font-weight:700; min-height:1.5em; }
+
+/* Panel del organizador */
+.org main{ max-width:56rem; }
+.org label{ display:block; font-weight:700; margin-bottom:.4rem; }
+.org input{ width:100%; font:inherit; padding:.75rem; border-radius:.6rem; border:2px solid var(--suave); background:var(--papel); color:var(--tinta); }
+.rejilla{ display:grid; grid-template-columns:repeat(auto-fill, minmax(13rem,1fr)); gap:1rem; margin-top:1.5rem; }
+.tarjeta{ background:var(--papel); color:var(--tinta); padding:1rem; border-radius:.75rem; text-align:center; break-inside:avoid; }
+.tarjeta .qr{ display:flex; justify-content:center; margin:.75rem 0; }
+.tarjeta .qr img, .tarjeta .qr canvas{ max-width:100%; height:auto; }
+.tarjeta h3{ margin:0; font-size:1.2rem; }
+.tarjeta p{ margin:.25rem 0 0; font-size:.9rem; }
+.tarjeta code{ font-size:.7rem; word-break:break-all; color:#6B7390; }
+@media print{
+  body{ background:#fff; color:#000; } .no-imprimir{ display:none !important; }
+  .tarjeta{ border:2px dashed #999; }
+}
+@media (prefers-reduced-motion: reduce){ canvas#confeti{ display:none; } .caja.nueva{ animation:none; } }
+</style>
+</head>
+<body>
+<main id="app"></main>
+
+<script>
+/* =========================================================
+   ✏️  EDITA AQUÍ LA BÚSQUEDA DEL TESORO DE CAMILA
+   - inicio: lo que Camila lee en la página inicial; le dice dónde está el QR 1.
+   - cajas: 10 cajas, una por cada QR. Escanear el QR abre su caja.
+       codigo:    palabra única que va dentro del QR (sin espacios ni tildes).
+       acertijo:  lo que lee al abrir la caja; indica dónde está el SIGUIENTE QR.
+       ayuda:     pista extra si se atasca.
+       respuesta: dónde escondes tú el siguiente QR (solo lo ves tú).
+       video:     (opcional) nombre del video en la misma carpeta que index.html,
+                  por ejemplo "video1.mp4". Se muestra arriba del acertijo.
+       imagen:    (opcional) nombre de la imagen, por ejemplo "foto1.jpg".
+                  Déjalos en "" si esa caja no lleva video o imagen.
+   - La caja 10 es el tesoro final: lleva titulo y mensaje en vez de acertijo.
+   ========================================================= */
+const CONFIG = {
+  nombre: "Camila",
+  pinOrganizador: "1234",   // clave para ver los QR desde el botón 🔑 (cámbiala)
+  inicio: {
+    acertijo: "Tu primera pista te espera donde el frío guarda secretos y la leche duerme de pie.",
+    ayuda: "Está en la cocina. Abre la puerta grande y blanca.",
+    respuesta: "Dentro del refrigerador"
+  },
+  cajas: [
+    { codigo: "globo1",
+      video: "", imagen: "",
+      acertijo: "Tengo cuatro patas pero nunca camino. Aquí comes cada día: busca debajo de mí.",
+      ayuda: "Agáchate en el comedor.", respuesta: "Pegado debajo de la mesa del comedor" },
+    { codigo: "vela2",
+      video: "", imagen: "",
+      acertijo: "Cada mañana te mojas conmigo y yo nunca termino de secarme.",
+      ayuda: "Revisa el baño, cerca de la ducha.", respuesta: "Doblado en la toalla del baño" },
+    { codigo: "confeti3",
+      video: "", imagen: "",
+      acertijo: "Tengo muchas hojas pero no soy un árbol. Busca entre mis páginas.",
+      ayuda: "Mira en el librero o donde guardan los libros.", respuesta: "Dentro de un libro del librero" },
+    { codigo: "pastel4",
+      video: "", imagen: "",
+      acertijo: "Me pisas cada vez que entras a casa y nunca me quejo.",
+      ayuda: "Mira en la puerta de entrada.", respuesta: "Debajo del tapete de la entrada" },
+    { codigo: "regalo5",
+      video: "", imagen: "",
+      acertijo: "Tengo una cara y dos manos, pero nunca te saludo. Solo te digo cuándo.",
+      ayuda: "Busca detrás de algo que da la hora.", respuesta: "Detrás del reloj de pared" },
+    { codigo: "fiesta6",
+      video: "", imagen: "",
+      acertijo: "Cuando hace calor me enciendes y cuando hay frío me olvidas. Mira dentro de mi caja de controles.",
+      ayuda: "Busca el control del ventilador o del aire acondicionado.", respuesta: "Junto al control del aire/ventilador" },
+    { codigo: "musica7",
+      video: "", imagen: "",
+      acertijo: "Guardo zapatos que caminan de día y descansan de noche.",
+      ayuda: "Revisa el zapatero o el clóset.", respuesta: "Dentro de un zapato del zapatero" },
+    { codigo: "estrella8",
+      video: "", imagen: "",
+      acertijo: "Me miras cada mañana y siempre te devuelvo la sonrisa.",
+      ayuda: "Busca un espejo.", respuesta: "Pegado en el espejo del baño o del cuarto" },
+    { codigo: "cumple9",
+      video: "", imagen: "",
+      acertijo: "Cuido tus sueños toda la noche. El último secreto duerme bajo mi almohada.",
+      ayuda: "Ve a tu habitación.", respuesta: "Debajo de la almohada de su cama" },
+    { codigo: "tesoro10",
+      video: "", imagen: "", final: true,
+      titulo: "¡Encontraste el tesoro!",
+      mensaje: "Feliz cumpleaños, Camila. Gracias por hacer cada día más divertido. Tu regalo está justo a tu lado. ¡Te queremos mucho!" }
+  ]
+};
+
+/* ============ No necesitas editar debajo de esta línea ============ */
+const app = document.getElementById("app");
+const CLAVE = "tesoro-camila-abiertas";
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const TOTAL = CONFIG.cajas.length;
+
+function leerAbiertas(){
+  try { return JSON.parse(localStorage.getItem(CLAVE)) || []; } catch(e){ return abiertasMemoria; }
+}
+let abiertasMemoria = [];
+function guardarAbiertas(lista){
+  abiertasMemoria = lista;
+  try { localStorage.setItem(CLAVE, JSON.stringify(lista)); } catch(e){}
+}
+function abrirCaja(i){
+  const lista = leerAbiertas();
+  if (!lista.includes(i)) { lista.push(i); guardarAbiertas(lista); return true; }
+  return false;
+}
+
+function leerRuta(){
+  const h = new URLSearchParams(location.hash.replace(/^#/, ""));
+  const q = new URLSearchParams(location.search);
+  if (location.hash === "#organizador" || q.has("organizador")) return { org: true };
+  return { codigo: h.get("p") || q.get("p") || "", caja: h.get("caja") };
+}
+
+function irA(hash){ location.hash = hash; }
+
+/* Página inicial con las 10 cajas */
+function mostrarInicio(nueva){
+  const abiertas = leerAbiertas();
+  let html = '<h1>¡Feliz cumpleaños, ' + esc(CONFIG.nombre) + '!</h1>' +
+    '<p class="sub">Hay 10 cajas escondidas en esta página. Cada código QR que encuentres abre una caja con la pista para llegar al siguiente.</p>' +
+    '<p class="contador">' + abiertas.length + ' de ' + TOTAL + ' cajas abiertas</p><div class="cajas">';
+  CONFIG.cajas.forEach((c, i) => {
+    const ab = abiertas.includes(i);
+    html += '<button class="caja' + (ab ? ' abierta' : '') + (i === nueva ? ' nueva' : '') + '" data-i="' + i + '"' +
+      (ab ? '' : ' disabled aria-disabled="true"') + ' aria-label="Caja ' + (i + 1) + (ab ? ', abierta' : ', cerrada') + '">' +
+      '<span class="num">' + (i + 1) + '</span><span class="estado">' + (ab ? (c.final ? '🎁 Tesoro' : 'Ver pista') : '🔒 Cerrada') + '</span></button>';
+  });
+  html += '</div>';
+  if (abiertas.length === 0) {
+    html += '<div class="acciones" style="margin-top:2.5rem"></div><div class="nota"><small>Dónde está el primer código</small>' +
+      '<p class="acertijo">' + esc(CONFIG.inicio.acertijo) + '</p>' +
+      '<div class="ayuda" id="ayuda" hidden>' + esc(CONFIG.inicio.ayuda) + '</div></div>' +
+      '<div class="acciones"><button id="btnAyuda" class="sec">Necesito una ayuda</button></div>';
+  }
+  html += '<div class="pie"><button id="btnQR">🔑 Ver códigos QR</button></div>';
+  app.innerHTML = html;
+  document.getElementById("btnQR").onclick = () => irA("organizador");
+  app.querySelectorAll(".caja.abierta").forEach(b => b.onclick = () => irA("caja=" + b.dataset.i));
+  const ba = document.getElementById("btnAyuda");
+  if (ba) ba.onclick = e => { document.getElementById("ayuda").hidden = false; e.target.remove(); };
+}
+
+/* Video e imagen de una caja */
+function medios(c){
+  if (!c.video && !c.imagen) return "";
+  let h = '<div class="medios">';
+  if (c.video) h += '<video controls playsinline preload="metadata" src="' + esc(c.video) + '" ' +
+    'onerror="this.outerHTML=\'<p class=&quot;fallo&quot;>No se pudo cargar el video ' + esc(c.video) + '.</p>\'"></video>';
+  if (c.imagen) h += '<img src="' + esc(c.imagen) + '" alt="Sorpresa de la caja" ' +
+    'onerror="this.outerHTML=\'<p class=&quot;fallo&quot;>No se pudo cargar la imagen ' + esc(c.imagen) + '.</p>\'">';
+  return h + '</div>';
+}
+
+/* Contenido de una caja abierta */
+function mostrarCaja(i, recienAbierta){
+  const c = CONFIG.cajas[i];
+  if (c.final) {
+    app.innerHTML = '<div class="final"><h1>' + esc(c.titulo) + '</h1>' + medios(c) +
+      '<p class="acertijo" style="color:var(--rosa)">¡Feliz cumpleaños, ' + esc(CONFIG.nombre) + '!</p>' +
+      '<p>' + esc(c.mensaje) + '</p></div>' +
+      '<div class="acciones"><button id="volver" class="sec">Ver mis cajas</button></div>';
+    confeti();
+  } else {
+    app.innerHTML =
+      '<h1>' + (recienAbierta ? '¡Abriste la caja ' + (i + 1) + '!' : 'Caja ' + (i + 1)) + '</h1>' +
+      '<p class="sub">' + (recienAbierta ? 'Vas muy bien. Lee la pista para encontrar el siguiente código.' : 'Esta es la pista que encontraste.') + '</p>' +
+      medios(c) +
+      '<div class="nota"><small>Dónde está el código ' + (i + 2) + '</small>' +
+        '<p class="acertijo">' + esc(c.acertijo) + '</p>' +
+        '<div class="ayuda" id="ayuda" hidden>' + esc(c.ayuda) + '</div></div>' +
+      '<div class="acciones"><button id="btnAyuda" class="sec">Necesito una ayuda</button><button id="volver">Ver mis cajas</button></div>';
+    document.getElementById("btnAyuda").onclick = e => { document.getElementById("ayuda").hidden = false; e.target.remove(); };
+  }
+  document.getElementById("volver").onclick = () => { history.replaceState(null, "", location.pathname + location.search); router(i); };
+}
+
+function mostrarDesconocido(){
+  app.innerHTML = '<h1>Este código no es válido</h1>' +
+    '<p class="sub">Vuelve a escanear el QR que encontraste. Si sigue fallando, pídele ayuda a quien organizó la búsqueda.</p>' +
+    '<div class="acciones"><button id="volver">Ver mis cajas</button></div>';
+  document.getElementById("volver").onclick = () => { history.replaceState(null, "", location.pathname + location.search); router(); };
+}
+
+/* Panel del organizador: #organizador */
+function salirAlInicio(){ history.replaceState(null, "", location.pathname + location.search); router(); }
+
+function orgDesbloqueado(){
+  try { return sessionStorage.getItem("tesoro-org") === "si"; } catch(e){ return window.__orgOk === true; }
+}
+
+function pedirPin(){
+  app.innerHTML =
+    '<h1>Zona del organizador</h1>' +
+    '<p class="sub">Escribe la clave para ver los códigos QR.</p>' +
+    '<div class="pin"><input id="pin" type="password" inputmode="numeric" autocomplete="off" aria-label="Clave del organizador">' +
+    '<p class="error" id="err" role="alert"></p>' +
+    '<div class="acciones" style="margin-top:.5rem"><button id="entrar">Entrar</button><button id="volver" class="sec">Volver</button></div></div>';
+  const inp = document.getElementById("pin");
+  const entrar = () => {
+    if (inp.value.trim() === String(CONFIG.pinOrganizador)) {
+      window.__orgOk = true;
+      try { sessionStorage.setItem("tesoro-org", "si"); } catch(e){}
+      mostrarOrganizador();
+    } else {
+      document.getElementById("err").textContent = "Clave incorrecta.";
+      inp.value = ""; inp.focus();
+    }
+  };
+  document.getElementById("entrar").onclick = entrar;
+  inp.onkeydown = e => { if (e.key === "Enter") entrar(); };
+  document.getElementById("volver").onclick = salirAlInicio;
+  inp.focus();
+}
+
+function mostrarOrganizador(){
+  if (!orgDesbloqueado()) return pedirPin();
+  document.body.classList.add("org");
+  const base = location.href.split("#")[0].split("?")[0];
+  app.innerHTML =
+    '<h1 class="no-imprimir">Tus 10 códigos QR</h1>' +
+    '<p class="sub no-imprimir">Imprime esta página, recorta cada código y escóndelo donde dice. Camila empieza en la página inicial, que le indica dónde está el QR 1.</p>' +
+    '<div class="no-imprimir"><label for="base">Dirección de la página</label>' +
+    '<input id="base" value="' + esc(base) + '">' +
+    '<div class="acciones"><button id="imprimir">Imprimir códigos</button><button id="regen" class="sec">Actualizar códigos</button>' +
+    '<button id="reiniciar" class="sec">Cerrar todas las cajas</button><button id="salir" class="sec">Volver a las cajas</button></div>' +
+    '<p class="sub" id="aviso" style="margin-top:1rem"></p></div>' +
+    '<div class="rejilla" id="rejilla"></div>';
+  const pintar = () => {
+    const b = document.getElementById("base").value.trim();
+    const rej = document.getElementById("rejilla"); rej.innerHTML = "";
+    CONFIG.cajas.forEach((c, i) => {
+      const donde = i === 0 ? CONFIG.inicio.respuesta : CONFIG.cajas[i - 1].respuesta;
+      const url = b + "#p=" + encodeURIComponent(c.codigo);
+      const t = document.createElement("div"); t.className = "tarjeta";
+      t.innerHTML = '<h3>QR ' + (i + 1) + (c.final ? ' · Tesoro' : '') + '</h3><div class="qr"></div><p>Escóndelo: ' + esc(donde) + '</p><code>' + esc(url) + '</code>';
+      rej.appendChild(t);
+      if (window.QRCode) new QRCode(t.querySelector(".qr"), { text: url, width: 180, height: 180, correctLevel: QRCode.CorrectLevel.M });
+      else t.querySelector(".qr").textContent = "No se pudo cargar el generador de QR.";
+    });
+  };
+  document.getElementById("regen").onclick = pintar;
+  document.getElementById("imprimir").onclick = () => window.print();
+  document.getElementById("salir").onclick = salirAlInicio;
+  document.getElementById("reiniciar").onclick = () => {
+    guardarAbiertas([]);
+    document.getElementById("aviso").textContent = "Listo: en este celular todas las cajas están cerradas otra vez.";
+  };
+  pintar();
+}
+
+function confeti(){
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const c = document.createElement("canvas"); c.id = "confeti"; document.body.appendChild(c);
+  const ctx = c.getContext("2d"); const dpr = window.devicePixelRatio || 1;
+  const size = () => { c.width = innerWidth * dpr; c.height = innerHeight * dpr; ctx.setTransform(dpr,0,0,dpr,0,0); };
+  size(); addEventListener("resize", size);
+  const colores = ["#FF5C8A", "#FFC43D", "#3CC9A0", "#FFF8E7", "#7FA8FF"];
+  const piezas = Array.from({ length: 160 }, () => ({
+    x: Math.random() * innerWidth, y: -20 - Math.random() * innerHeight,
+    w: 6 + Math.random() * 6, h: 10 + Math.random() * 8, vy: 2 + Math.random() * 3,
+    vx: -1 + Math.random() * 2, r: Math.random() * 6, vr: -.1 + Math.random() * .2,
+    c: colores[Math.floor(Math.random() * colores.length)]
+  }));
+  const t0 = performance.now();
+  (function paso(t){
+    ctx.clearRect(0, 0, innerWidth, innerHeight);
+    piezas.forEach(p => {
+      p.x += p.vx; p.y += p.vy; p.r += p.vr;
+      if (p.y > innerHeight + 20 && t - t0 < 5000) { p.y = -20; p.x = Math.random() * innerWidth; }
+      ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.r); ctx.fillStyle = p.c;
+      ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h); ctx.restore();
+    });
+    if (t - t0 < 9000) requestAnimationFrame(paso); else c.remove();
+  })(t0);
+}
+
+function router(resaltar){
+  window.scrollTo(0, 0);
+  document.getElementById("confeti")?.remove();
+  document.body.classList.remove("org");
+  const r = leerRuta();
+  if (r.org) return mostrarOrganizador();
+  if (r.codigo) {
+    const i = CONFIG.cajas.findIndex(c => c.codigo === r.codigo);
+    if (i < 0) return mostrarDesconocido();
+    const nueva = abrirCaja(i);
+    return mostrarCaja(i, nueva);
+  }
+  if (r.caja !== null && r.caja !== undefined) {
+    const i = parseInt(r.caja, 10);
+    if (leerAbiertas().includes(i)) return mostrarCaja(i, false);
+  }
+  mostrarInicio(typeof resaltar === "number" ? resaltar : undefined);
+}
+addEventListener("hashchange", () => router());
+router();
+</script>
+</body>
+</html>

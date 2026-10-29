@@ -1,114 +1,194 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>La búsqueda del tesoro de Camila</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,700;12..96,800&family=Caveat:wght@500;700&display=swap" rel="stylesheet">
-<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-<style>
+<meta data-p charset="UTF-8">
+<meta data-p name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title data-p>La búsqueda del tesoro de Camila</title>
+<link data-p rel="preconnect" href="https://fonts.googleapis.com">
+<link data-p rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link data-p href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Caveat:wght@600;700&display=swap" rel="stylesheet">
+<script data-p src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<style data-p>
 :root{
-  --fondo:#1E2A4A; --fondo-2:#27365F; --papel:#FFF8E7; --tinta:#1E2A4A;
-  --rosa:#FF5C8A; --sol:#FFC43D; --menta:#3CC9A0; --suave:#C9D3EE; --cerrada:#34467A;
+  --fondo:#3A1466; --fondo-2:#521C8A; --papel:#FFF7EA; --tinta:#2B0F4C; --suave:#E6D9FF;
+  --rosa:#FF4FA3; --sol:#FFD23F; --turquesa:#2EC4B6; --naranja:#FF8A3D; --violeta:#8C6BFF; --verde:#5EDB6B;
   box-sizing:border-box;
   padding-top:env(safe-area-inset-top,0px); padding-bottom:env(safe-area-inset-bottom,0px);
 }
-@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){ --fondo:#141C33; --fondo-2:#1E2A4A; --cerrada:#2A3862; } }
-:root[data-theme="dark"]{ --fondo:#141C33; --fondo-2:#1E2A4A; --cerrada:#2A3862; }
-html{ scroll-padding-top:env(safe-area-inset-top,0px); height:100%; }
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){ --fondo:#2A0E4D; --fondo-2:#3F1670; } }
+:root[data-theme="dark"]{ --fondo:#2A0E4D; --fondo-2:#3F1670; }
+html{ scroll-padding-top:env(safe-area-inset-top,0px); background:var(--fondo); }
 *,*::before,*::after{ box-sizing:inherit; }
 body{
-  margin:0; min-height:100%; background:var(--fondo); color:var(--papel);
-  font-family:"Bricolage Grotesque", system-ui, -apple-system, "Segoe UI", sans-serif;
-  background-image:radial-gradient(var(--fondo-2) 1.5px, transparent 1.5px); background-size:22px 22px;
+  margin:0; min-height:100vh; color:var(--papel); overflow-x:hidden;
+  font-family:"Fredoka", "Trebuchet MS", system-ui, sans-serif; font-size:1.05rem;
+  background:
+    radial-gradient(circle at 15% -5%, rgba(255,79,163,.45), transparent 42%),
+    radial-gradient(circle at 100% 35%, rgba(46,196,182,.28), transparent 38%),
+    radial-gradient(circle at 0% 90%, rgba(255,210,63,.22), transparent 40%),
+    radial-gradient(var(--sol) 2px, transparent 2.6px) 0 0/90px 90px,
+    radial-gradient(var(--rosa) 2px, transparent 2.6px) 33px 47px/110px 110px,
+    radial-gradient(var(--turquesa) 2px, transparent 2.6px) 61px 19px/130px 130px,
+    radial-gradient(var(--naranja) 1.6px, transparent 2.2px) 12px 70px/150px 150px,
+    linear-gradient(180deg, var(--fondo-2), var(--fondo) 60%);
 }
-main{ max-width:32rem; margin:0 auto; padding:2rem 1.25rem 3rem; }
-h1{ font-size:clamp(2.2rem, 9vw, 3.2rem); line-height:1; font-weight:800; margin:0 0 .5rem; letter-spacing:-.02em; }
-.sub{ color:var(--suave); margin:0 0 1.5rem; font-size:1.05rem; line-height:1.45; }
-.contador{ font-weight:700; color:var(--sol); margin:0 0 1rem; }
 
-/* Cajas */
-.cajas{ display:grid; grid-template-columns:repeat(2, 1fr); gap:.9rem; }
-@media (min-width:520px){ .cajas{ grid-template-columns:repeat(5, 1fr); } }
-.caja{
-  font:inherit; aspect-ratio:1/1; border-radius:.9rem; border:0; position:relative; overflow:hidden;
-  display:flex; flex-direction:column; align-items:center; justify-content:center; gap:.2rem;
-  background:var(--cerrada); color:var(--suave); cursor:not-allowed;
-}
-.caja .num{ font-size:2.2rem; font-weight:800; line-height:1; }
-.caja .estado{ font-size:.85rem; }
-.caja.abierta{ cursor:pointer; color:var(--tinta); background:var(--sol); box-shadow:0 5px 0 #C9921A; }
-.caja.abierta:nth-child(3n+2){ background:var(--rosa); box-shadow:0 5px 0 #C23A63; color:var(--papel); }
-.caja.abierta:nth-child(3n){ background:var(--menta); box-shadow:0 5px 0 #25977A; }
-.caja.abierta::before{ /* lazo del regalo */
-  content:""; position:absolute; inset:0 auto 0 50%; width:12%; transform:translateX(-50%); background:rgba(255,255,255,.35);
-}
-.caja.abierta:active{ transform:translateY(3px); box-shadow:none; }
-.caja.nueva{ animation:saltar .7s ease-out 2; }
-@keyframes saltar{ 0%,100%{ transform:scale(1); } 40%{ transform:scale(1.12) rotate(-3deg); } }
-.caja > *{ position:relative; }
+/* Banderines */
+.banderines{ position:relative; height:26px; margin-top:6px;
+  background:linear-gradient(90deg, var(--rosa) 0 44px, var(--sol) 44px 88px, var(--turquesa) 88px 132px,
+    var(--naranja) 132px 176px, var(--violeta) 176px 220px, var(--verde) 220px 264px) 0 0/264px 100%;
+  -webkit-mask:conic-gradient(from 135deg at top, #000 90deg, #0000 0) 0 0/44px 100%;
+          mask:conic-gradient(from 135deg at top, #000 90deg, #0000 0) 0 0/44px 100%; }
+.cuerda{ height:2px; background:rgba(255,255,255,.55); margin-top:4px; }
 
-/* Video e imagen */
-.medios{ margin:0 0 1.75rem; display:grid; gap:1rem; }
-.medios video, .medios img{ display:block; width:100%; max-height:70vh; border-radius:.9rem; background:#000; box-shadow:0 6px 0 var(--sol); object-fit:contain; }
-.medios img{ background:transparent; }
-.medios .fallo{ background:var(--fondo-2); color:var(--suave); padding:1rem; border-radius:.9rem; font-size:.95rem; }
+/* Globos flotantes */
+.globos{ position:fixed; inset:0; pointer-events:none; z-index:0; overflow:hidden; }
+.globo{ position:absolute; width:58px; height:72px; border-radius:50% 50% 48% 52% / 55% 55% 45% 45%;
+  background:radial-gradient(circle at 32% 28%, rgba(255,255,255,.75), transparent 22%), var(--g);
+  opacity:.85; animation:flotar 7s ease-in-out infinite; }
+.globo::before{ content:""; position:absolute; left:50%; bottom:-6px; transform:translateX(-50%);
+  border:6px solid transparent; border-bottom:7px solid var(--g); border-top:0; }
+.globo::after{ content:""; position:absolute; left:50%; top:100%; width:1.5px; height:90px; background:rgba(255,255,255,.45); }
+.globo:nth-child(1){ --g:var(--rosa); left:2%; top:18%; }
+.globo:nth-child(2){ --g:var(--sol); right:3%; top:8%; animation-delay:-2s; width:48px; height:60px; }
+.globo:nth-child(3){ --g:var(--turquesa); right:6%; top:58%; animation-delay:-4s; }
+.globo:nth-child(4){ --g:var(--naranja); left:5%; top:70%; animation-delay:-1s; width:44px; height:56px; }
+@keyframes flotar{ 0%,100%{ transform:translateY(0) rotate(-3deg); } 50%{ transform:translateY(-22px) rotate(3deg); } }
+@media (max-width:600px){ .globo{ opacity:.45; width:40px; height:50px; } .globo:nth-child(n){ width:38px; height:48px; } }
+
+main{ position:relative; z-index:1; max-width:34rem; margin:0 auto; padding:1.5rem 1.25rem 3rem; }
+h1{ font-size:clamp(2.3rem, 10vw, 3.4rem); line-height:1.02; font-weight:700; margin:.5rem 0 .6rem;
+  text-shadow:3px 3px 0 #1A0733; letter-spacing:-.01em; }
+.arco span:nth-child(6n+1){ color:var(--rosa); } .arco span:nth-child(6n+2){ color:var(--sol); }
+.arco span:nth-child(6n+3){ color:var(--turquesa); } .arco span:nth-child(6n+4){ color:var(--naranja); }
+.arco span:nth-child(6n+5){ color:#B9A4FF; } .arco span:nth-child(6n){ color:var(--verde); }
+.sub{ color:var(--suave); margin:0 0 1.5rem; font-size:1.1rem; line-height:1.45; }
+.pastel{ font-size:3.2rem; line-height:1; display:block; margin-top:.5rem; }
+
+/* Contador con barra arcoíris */
+.contador{ background:rgba(255,255,255,.1); border:2px solid rgba(255,255,255,.18); border-radius:1rem; padding:.8rem 1rem; margin:0 0 1.5rem; }
+.contador strong{ color:var(--sol); font-size:1.15rem; }
+.barra{ height:.75rem; border-radius:1rem; background:rgba(0,0,0,.3); margin-top:.5rem; overflow:hidden; }
+.barra i{ display:block; height:100%; border-radius:1rem; min-width:.75rem;
+  background:linear-gradient(90deg, var(--rosa), var(--naranja), var(--sol), var(--verde), var(--turquesa), var(--violeta)); }
+
+/* Cajas de regalo */
+.cajas{ display:grid; grid-template-columns:repeat(2, 1fr); gap:1rem; }
+@media (min-width:540px){ .cajas{ grid-template-columns:repeat(5, 1fr); gap:.8rem; } }
+.caja{ font:inherit; box-shadow:none; border-radius:1.2rem; padding:1.1rem .5rem .8rem; cursor:not-allowed;
+  background:rgba(255,255,255,.08); border:2px dashed rgba(255,255,255,.22); color:var(--suave);
+  display:flex; flex-direction:column; align-items:center; gap:.55rem; }
+.caja .estado{ font-size:.9rem; font-weight:600; }
+.regalo{ position:relative; width:72%; max-width:90px; aspect-ratio:1/1; display:block; }
+.cuerpo{ position:absolute; left:6%; right:6%; bottom:0; height:66%; border-radius:.35rem .35rem .6rem .6rem;
+  background:linear-gradient(90deg, transparent 42%, var(--cinta) 42% 58%, transparent 58%), var(--c);
+  display:flex; align-items:center; justify-content:center; box-shadow:inset 0 -6px 0 rgba(0,0,0,.15); }
+.num{ font-weight:700; font-size:1.6rem; color:#fff; text-shadow:2px 2px 0 rgba(0,0,0,.35); position:relative; }
+.tapa{ position:absolute; left:0; right:0; top:22%; height:20%; border-radius:.35rem;
+  background:linear-gradient(90deg, transparent 42%, var(--cinta) 42% 58%, transparent 58%), var(--c);
+  filter:brightness(1.12); transition:transform .4s cubic-bezier(.3,1.6,.5,1); transform-origin:15% 100%; }
+.tapa::before, .tapa::after{ content:""; position:absolute; bottom:85%; width:34%; height:110%;
+  border:5px solid var(--cinta); border-radius:50% 50% 50% 50% / 60% 60% 40% 40%; }
+.tapa::before{ right:50%; transform:rotate(-28deg); transform-origin:right bottom; }
+.tapa::after{ left:50%; transform:rotate(28deg); transform-origin:left bottom; }
+.c0{ --c:var(--rosa); --cinta:var(--sol); } .c1{ --c:var(--turquesa); --cinta:var(--rosa); }
+.c2{ --c:var(--sol); --cinta:var(--violeta); } .c3{ --c:var(--violeta); --cinta:var(--verde); }
+.c4{ --c:var(--naranja); --cinta:var(--turquesa); } .c5{ --c:var(--verde); --cinta:var(--naranja); }
+.caja:not(.abierta) .regalo{ filter:grayscale(.85) brightness(.75); }
+.caja:not(.abierta) .num{ opacity:.8; }
+.caja:active{ transform:none; box-shadow:none; }
+.caja.abierta:active{ transform:scale(.97); }
+.caja.abierta{ cursor:pointer; color:var(--papel); background:rgba(255,255,255,.14); border:2px solid rgba(255,255,255,.35); }
+.caja.abierta .tapa{ transform:translateY(-38%) rotate(-16deg); }
+.caja.abierta .regalo::after{ content:"✨"; position:absolute; right:-14%; top:-6%; font-size:1.1rem; }
+.caja.abierta:hover .tapa{ transform:translateY(-48%) rotate(-22deg); }
+.caja.abierta .estado{ background:var(--sol); color:var(--tinta); padding:.15rem .7rem; border-radius:1rem; }
+.caja.nueva{ animation:saltar .8s ease-out 2; }
+@keyframes saltar{ 0%,100%{ transform:scale(1); } 40%{ transform:scale(1.12) rotate(-4deg); } }
 
 /* Nota de pista */
-.nota{
-  background:var(--papel); color:var(--tinta); padding:1.75rem 1.5rem 1.5rem;
-  transform:rotate(-1.2deg); box-shadow:6px 8px 0 var(--rosa);
-  clip-path:polygon(0 3%,6% 0,14% 2%,24% 0,35% 2.5%,47% .5%,58% 2%,70% 0,82% 2%,92% .5%,100% 2.5%,100% 100%,0 100%);
-}
-.nota small{ font-weight:700; color:var(--rosa); font-size:.95rem; }
-.acertijo{ font-family:"Caveat", "Comic Sans MS", cursive; font-size:clamp(1.7rem, 7vw, 2.1rem); line-height:1.25; margin:.5rem 0 0; font-weight:700; }
-.ayuda{ margin-top:1.25rem; font-size:1rem; border-top:2px dashed #E5D9BC; padding-top:1rem; }
-button, .boton{
-  font:inherit; font-weight:700; font-size:1.05rem; border:0; cursor:pointer; border-radius:.75rem;
-  padding:.9rem 1.25rem; background:var(--sol); color:var(--tinta); text-decoration:none; display:inline-block;
-}
-button.sec{ background:transparent; color:var(--papel); border:2px solid var(--suave); }
-button:focus-visible, input:focus-visible{ outline:3px solid var(--menta); outline-offset:3px; }
+.nota{ position:relative; background:var(--papel); color:var(--tinta); padding:2rem 1.5rem 1.5rem; border-radius:.5rem;
+  transform:rotate(-1.2deg); box-shadow:7px 8px 0 var(--rosa), 14px 16px 0 var(--turquesa); margin-top:1rem; }
+.nota::before{ content:""; position:absolute; top:-12px; left:50%; width:110px; height:26px; transform:translateX(-50%) rotate(-3deg);
+  background:repeating-linear-gradient(45deg, rgba(255,210,63,.85) 0 8px, rgba(255,138,61,.85) 8px 16px); border-radius:2px; }
+.nota small{ font-weight:700; color:var(--rosa); font-size:.95rem; text-transform:uppercase; letter-spacing:.04em; }
+.acertijo{ font-family:"Caveat", "Comic Sans MS", cursive; font-size:clamp(1.8rem, 7vw, 2.2rem); line-height:1.2; margin:.4rem 0 0; font-weight:700; }
+.ayuda{ margin-top:1.25rem; font-size:1rem; border-top:2px dashed #E5D2B5; padding-top:1rem; }
+
+/* Botones */
+button, .boton{ font:inherit; font-weight:700; font-size:1.05rem; border:0; cursor:pointer; border-radius:1rem;
+  padding:.85rem 1.3rem; background:var(--sol); color:var(--tinta); box-shadow:0 4px 0 #C99A10; text-decoration:none; display:inline-block; }
+button:active{ transform:translateY(3px); box-shadow:0 1px 0 #C99A10; }
+button.sec{ background:rgba(255,255,255,.1); color:var(--papel); box-shadow:none; border:2px solid rgba(255,255,255,.5); }
+button:focus-visible, input:focus-visible, label:focus-within{ outline:3px solid var(--turquesa); outline-offset:3px; }
 .acciones{ margin-top:2rem; display:flex; gap:.75rem; flex-wrap:wrap; }
-.final h1{ font-size:clamp(2.6rem, 12vw, 4rem); color:var(--sol); }
-.final p{ font-size:1.15rem; line-height:1.55; }
+.pie{ margin-top:3rem; text-align:center; }
+.pie button{ background:transparent; color:var(--suave); font-size:.88rem; font-weight:500; padding:.5rem .9rem; box-shadow:none; border:1px solid rgba(255,255,255,.25); }
+
+/* Video e imagen */
+.medios{ margin:0 0 1.75rem; display:grid; gap:1.25rem; }
+.medios video, .medios img{ display:block; width:100%; max-height:70vh; object-fit:contain; border-radius:.4rem;
+  background:#000; border:8px solid #fff; box-shadow:0 0 0 4px var(--rosa); transform:rotate(.8deg); }
+.medios img{ background:#fff; }
+.medios .fallo{ background:rgba(255,255,255,.1); color:var(--suave); padding:1rem; border-radius:1rem; font-size:.95rem; }
+
+/* Final */
+.final h1{ font-size:clamp(2.6rem, 12vw, 4rem); }
+.final p{ font-size:1.2rem; line-height:1.55; }
 canvas#confeti{ position:fixed; inset:0; pointer-events:none; width:100%; height:100%; }
 
-.pie{ margin-top:3rem; text-align:center; }
-.pie button{ background:transparent; color:var(--suave); font-size:.9rem; font-weight:400; padding:.5rem .9rem; border:1px solid var(--cerrada); }
+/* PIN */
 .pin{ max-width:20rem; }
-.pin input{ width:100%; font:inherit; font-size:1.4rem; letter-spacing:.3em; text-align:center; padding:.75rem; border-radius:.6rem; border:2px solid var(--suave); background:var(--papel); color:var(--tinta); }
-.error{ color:var(--rosa); font-weight:700; min-height:1.5em; }
+.pin input{ width:100%; font:inherit; font-size:1.4rem; letter-spacing:.3em; text-align:center; padding:.75rem; border-radius:.8rem; border:3px solid var(--sol); background:var(--papel); color:var(--tinta); }
+.error{ color:var(--sol); font-weight:700; min-height:1.5em; }
 
 /* Panel del organizador */
+.subir{ margin-top:.9rem; padding-top:.8rem; border-top:1px dashed #D8C7AA; display:flex; flex-direction:column; gap:.5rem; align-items:center; }
+.estado-subida{ font-size:.9rem; font-weight:600; }
+.nota-subida{ font-size:.8rem; color:#6B5A85; }
+.mini{ font:inherit; font-size:.9rem; font-weight:700; cursor:pointer; border:0; border-radius:.7rem; padding:.55rem .9rem; background:var(--rosa); color:#fff; box-shadow:none; }
+.mini.quitar{ background:transparent; color:var(--tinta); border:1px solid #B9A98F; }
 .org main{ max-width:56rem; }
 .org label{ display:block; font-weight:700; margin-bottom:.4rem; }
-.org input{ width:100%; font:inherit; padding:.75rem; border-radius:.6rem; border:2px solid var(--suave); background:var(--papel); color:var(--tinta); }
+.org input{ width:100%; font:inherit; padding:.75rem; border-radius:.7rem; border:2px solid var(--suave); background:var(--papel); color:var(--tinta); }
 .rejilla{ display:grid; grid-template-columns:repeat(auto-fill, minmax(13rem,1fr)); gap:1rem; margin-top:1.5rem; }
-.tarjeta{ background:var(--papel); color:var(--tinta); padding:1rem; border-radius:.75rem; text-align:center; break-inside:avoid; }
+.tarjeta{ background:var(--papel); color:var(--tinta); padding:1rem; border-radius:1rem; text-align:center; break-inside:avoid; border-top:8px solid var(--rosa); }
+.tarjeta:nth-child(3n+2){ border-top-color:var(--turquesa); } .tarjeta:nth-child(3n){ border-top-color:var(--sol); }
 .tarjeta .qr{ display:flex; justify-content:center; margin:.75rem 0; }
 .tarjeta .qr img, .tarjeta .qr canvas{ max-width:100%; height:auto; }
-.tarjeta h3{ margin:0; font-size:1.2rem; }
+.tarjeta h3{ margin:0; font-size:1.25rem; }
 .tarjeta p{ margin:.25rem 0 0; font-size:.9rem; }
-.tarjeta code{ font-size:.7rem; word-break:break-all; color:#6B7390; }
+.tarjeta code{ font-size:.7rem; word-break:break-all; color:#6B5A85; }
 @media print{
-  body{ background:#fff; color:#000; } .no-imprimir{ display:none !important; }
+  body{ background:#fff; color:#000; } .no-imprimir, .globos, .banderines, .cuerda{ display:none !important; }
   .tarjeta{ border:2px dashed #999; }
 }
-@media (prefers-reduced-motion: reduce){ canvas#confeti{ display:none; } .caja.nueva{ animation:none; } }
+@media (prefers-reduced-motion: reduce){
+  canvas#confeti{ display:none; } .caja.nueva, .globo{ animation:none; } .tapa{ transition:none; }
+}
 </style>
 </head>
 <body>
-<main id="app"></main>
+<div class="globos" aria-hidden="true" data-p><span class="globo"></span><span class="globo"></span><span class="globo"></span><span class="globo"></span></div>
+<div class="banderines" aria-hidden="true" data-p></div>
+<div class="cuerda" aria-hidden="true" data-p></div>
+<main id="app" data-p></main>
+<script type="application/json" id="archivos" data-p>{}</script>
 
-<script>
+<script data-p>
+/* Copia limpia de la página, para volver a publicarla con los archivos subidos */
+const PLANTILLA = (() => {
+  const head = [...document.head.querySelectorAll("[data-p]")].map(e => e.outerHTML).join("\n");
+  const body = [...document.body.querySelectorAll(":scope > [data-p]")].map(e =>
+    e.id === "archivos" ? '<script type="application/json" id="archivos" data-p>@@ARCHIVOS@@<\/script>' : e.outerHTML).join("\n");
+  return '<!DOCTYPE html>\n<html lang="es">\n<head>\n' + head + '\n</head>\n<body>\n' + body + '\n</body>\n</html>';
+})();
+
 /* =========================================================
    ✏️  EDITA AQUÍ LA BÚSQUEDA DEL TESORO DE CAMILA
    - inicio: lo que Camila lee en la página inicial; le dice dónde está el QR 1.
    - cajas: 10 cajas, una por cada QR. Escanear el QR abre su caja.
-       codigo:    palabra única que va dentro del QR (sin espacios ni tildes).
+       codigo:    palabra única que va dentro del QR: solo letras sin tilde, números y guiones.
        acertijo:  lo que lee al abrir la caja; indica dónde está el SIGUIENTE QR.
        ayuda:     pista extra si se atasca.
        respuesta: dónde escondes tú el siguiente QR (solo lo ves tú).
@@ -120,6 +200,7 @@ canvas#confeti{ position:fixed; inset:0; pointer-events:none; width:100%; height
    ========================================================= */
 const CONFIG = {
   nombre: "Camila",
+  enlace: "",  // déjalo vacío: los QR usan la dirección donde esté publicada la página
   pinOrganizador: "1234",   // clave para ver los QR desde el botón 🔑 (cámbiala)
   inicio: {
     acertijo: "Tu primera pista te espera donde el frío guarda secretos y la leche duerme de pie.",
@@ -171,10 +252,35 @@ const CONFIG = {
 };
 
 /* ============ No necesitas editar debajo de esta línea ============ */
+let ARCHIVOS = {};
+try { ARCHIVOS = JSON.parse(document.getElementById("archivos").textContent || "{}"); } catch(e){}
+CONFIG.cajas.forEach(c => {
+  const a = ARCHIVOS[c.codigo];
+  if (a && a.video) c.video = a.video;
+  if (a && a.imagen) c.imagen = a.imagen;
+});
+
+/* Almacenamiento de Claude: subir archivos y volver a publicar la página */
+let ASSETS = null, PUB = null;
+const listo = (async () => {
+  if (!(window.claude && window.claude.use)) return;
+  try { ASSETS = await window.claude.use("assets"); } catch(e){}
+  try { PUB = await window.claude.use("artifact"); } catch(e){}
+})();
+
+async function guardarArchivos(){
+  const json = JSON.stringify(ARCHIVOS).replace(/</g, "\\u003c");
+  const html = PLANTILLA.replace("@@ARCHIVOS@@", () => json);
+  await PUB.publish(html);   // la página se recarga sola con los cambios
+}
 const app = document.getElementById("app");
 const CLAVE = "tesoro-camila-abiertas";
 const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const TOTAL = CONFIG.cajas.length;
+
+function arco(texto){
+  return '<span class="arco">' + [...String(texto)].map(ch => ch === " " ? " " : '<span>' + esc(ch) + '</span>').join("") + '</span>';
+}
 
 function leerAbiertas(){
   try { return JSON.parse(localStorage.getItem(CLAVE)) || []; } catch(e){ return abiertasMemoria; }
@@ -191,10 +297,13 @@ function abrirCaja(i){
 }
 
 function leerRuta(){
-  const h = new URLSearchParams(location.hash.replace(/^#/, ""));
+  const h = decodeURIComponent(location.hash.replace(/^#/, ""));
   const q = new URLSearchParams(location.search);
-  if (location.hash === "#organizador" || q.has("organizador")) return { org: true };
-  return { codigo: h.get("p") || q.get("p") || "", caja: h.get("caja") };
+  if (h === "organizador" || q.has("organizador")) return { org: true };
+  const m = /^caja(\d+)$/.exec(h);
+  if (m) return { caja: String(parseInt(m[1], 10) - 1) };
+  const viejo = new URLSearchParams(h).get("p");
+  return { codigo: viejo || h || q.get("p") || "", caja: null };
 }
 
 function irA(hash){ location.hash = hash; }
@@ -202,14 +311,19 @@ function irA(hash){ location.hash = hash; }
 /* Página inicial con las 10 cajas */
 function mostrarInicio(nueva){
   const abiertas = leerAbiertas();
-  let html = '<h1>¡Feliz cumpleaños, ' + esc(CONFIG.nombre) + '!</h1>' +
-    '<p class="sub">Hay 10 cajas escondidas en esta página. Cada código QR que encuentres abre una caja con la pista para llegar al siguiente.</p>' +
-    '<p class="contador">' + abiertas.length + ' de ' + TOTAL + ' cajas abiertas</p><div class="cajas">';
+  const pct = Math.round(abiertas.length / TOTAL * 100);
+  let html = '<span class="pastel" aria-hidden="true">🎂</span>' +
+    '<h1>' + arco('¡Feliz cumpleaños, ' + CONFIG.nombre + '!') + '</h1>' +
+    '<p class="sub">Hay 10 regalos esperándote. Cada código QR que encuentres abre uno, y adentro está la pista para llegar al siguiente.</p>' +
+    '<div class="contador"><strong>' + abiertas.length + ' de ' + TOTAL + '</strong> regalos abiertos' +
+    '<div class="barra" role="progressbar" aria-valuemin="0" aria-valuemax="' + TOTAL + '" aria-valuenow="' + abiertas.length + '"><i style="width:' + pct + '%"></i></div></div>' +
+    '<div class="cajas">';
   CONFIG.cajas.forEach((c, i) => {
     const ab = abiertas.includes(i);
-    html += '<button class="caja' + (ab ? ' abierta' : '') + (i === nueva ? ' nueva' : '') + '" data-i="' + i + '"' +
-      (ab ? '' : ' disabled aria-disabled="true"') + ' aria-label="Caja ' + (i + 1) + (ab ? ', abierta' : ', cerrada') + '">' +
-      '<span class="num">' + (i + 1) + '</span><span class="estado">' + (ab ? (c.final ? '🎁 Tesoro' : 'Ver pista') : '🔒 Cerrada') + '</span></button>';
+    html += '<button class="caja c' + (i % 6) + (ab ? ' abierta' : '') + (i === nueva ? ' nueva' : '') + '" data-i="' + i + '"' +
+      (ab ? '' : ' disabled aria-disabled="true"') + ' aria-label="Regalo ' + (i + 1) + (ab ? ', abierto' : ', cerrado') + '">' +
+      '<span class="regalo"><span class="cuerpo"><span class="num">' + (i + 1) + '</span></span><span class="tapa"></span></span>' +
+      '<span class="estado">' + (ab ? (c.final ? '🎁 Tesoro' : 'Ver pista') : '🔒 Cerrado') + '</span></button>';
   });
   html += '</div>';
   if (abiertas.length === 0) {
@@ -221,7 +335,7 @@ function mostrarInicio(nueva){
   html += '<div class="pie"><button id="btnQR">🔑 Ver códigos QR</button></div>';
   app.innerHTML = html;
   document.getElementById("btnQR").onclick = () => irA("organizador");
-  app.querySelectorAll(".caja.abierta").forEach(b => b.onclick = () => irA("caja=" + b.dataset.i));
+  app.querySelectorAll(".caja.abierta").forEach(b => b.onclick = () => irA("caja" + (Number(b.dataset.i) + 1)));
   const ba = document.getElementById("btnAyuda");
   if (ba) ba.onclick = e => { document.getElementById("ayuda").hidden = false; e.target.remove(); };
 }
@@ -241,20 +355,21 @@ function medios(c){
 function mostrarCaja(i, recienAbierta){
   const c = CONFIG.cajas[i];
   if (c.final) {
-    app.innerHTML = '<div class="final"><h1>' + esc(c.titulo) + '</h1>' + medios(c) +
-      '<p class="acertijo" style="color:var(--rosa)">¡Feliz cumpleaños, ' + esc(CONFIG.nombre) + '!</p>' +
+    app.innerHTML = '<div class="final"><span class="pastel" aria-hidden="true">🎉🎂🎈</span><h1>' + arco(c.titulo) + '</h1>' + medios(c) +
+      '<p class="acertijo" style="color:var(--sol)">¡Feliz cumpleaños, ' + esc(CONFIG.nombre) + '!</p>' +
       '<p>' + esc(c.mensaje) + '</p></div>' +
-      '<div class="acciones"><button id="volver" class="sec">Ver mis cajas</button></div>';
+      '<div class="acciones"><button id="volver" class="sec">Ver mis regalos</button></div>';
     confeti();
   } else {
     app.innerHTML =
-      '<h1>' + (recienAbierta ? '¡Abriste la caja ' + (i + 1) + '!' : 'Caja ' + (i + 1)) + '</h1>' +
+      '<span class="pastel" aria-hidden="true">🎁</span>' +
+      '<h1>' + arco(recienAbierta ? '¡Abriste el regalo ' + (i + 1) + '!' : 'Regalo ' + (i + 1)) + '</h1>' +
       '<p class="sub">' + (recienAbierta ? 'Vas muy bien. Lee la pista para encontrar el siguiente código.' : 'Esta es la pista que encontraste.') + '</p>' +
       medios(c) +
       '<div class="nota"><small>Dónde está el código ' + (i + 2) + '</small>' +
         '<p class="acertijo">' + esc(c.acertijo) + '</p>' +
         '<div class="ayuda" id="ayuda" hidden>' + esc(c.ayuda) + '</div></div>' +
-      '<div class="acciones"><button id="btnAyuda" class="sec">Necesito una ayuda</button><button id="volver">Ver mis cajas</button></div>';
+      '<div class="acciones"><button id="btnAyuda" class="sec">Necesito una ayuda</button><button id="volver">Ver mis regalos</button></div>';
     document.getElementById("btnAyuda").onclick = e => { document.getElementById("ayuda").hidden = false; e.target.remove(); };
   }
   document.getElementById("volver").onclick = () => { history.replaceState(null, "", location.pathname + location.search); router(i); };
@@ -263,7 +378,7 @@ function mostrarCaja(i, recienAbierta){
 function mostrarDesconocido(){
   app.innerHTML = '<h1>Este código no es válido</h1>' +
     '<p class="sub">Vuelve a escanear el QR que encontraste. Si sigue fallando, pídele ayuda a quien organizó la búsqueda.</p>' +
-    '<div class="acciones"><button id="volver">Ver mis cajas</button></div>';
+    '<div class="acciones"><button id="volver">Ver mis regalos</button></div>';
   document.getElementById("volver").onclick = () => { history.replaceState(null, "", location.pathname + location.search); router(); };
 }
 
@@ -301,7 +416,7 @@ function pedirPin(){
 function mostrarOrganizador(){
   if (!orgDesbloqueado()) return pedirPin();
   document.body.classList.add("org");
-  const base = location.href.split("#")[0].split("?")[0];
+  const base = CONFIG.enlace || location.href.split("#")[0].split("?")[0];
   app.innerHTML =
     '<h1 class="no-imprimir">Tus 10 códigos QR</h1>' +
     '<p class="sub no-imprimir">Imprime esta página, recorta cada código y escóndelo donde dice. Camila empieza en la página inicial, que le indica dónde está el QR 1.</p>' +
@@ -316,12 +431,16 @@ function mostrarOrganizador(){
     const rej = document.getElementById("rejilla"); rej.innerHTML = "";
     CONFIG.cajas.forEach((c, i) => {
       const donde = i === 0 ? CONFIG.inicio.respuesta : CONFIG.cajas[i - 1].respuesta;
-      const url = b + "#p=" + encodeURIComponent(c.codigo);
+      const url = b.replace(/#.*$/, "") + "#" + encodeURIComponent(c.codigo);
       const t = document.createElement("div"); t.className = "tarjeta";
       t.innerHTML = '<h3>QR ' + (i + 1) + (c.final ? ' · Tesoro' : '') + '</h3><div class="qr"></div><p>Escóndelo: ' + esc(donde) + '</p><code>' + esc(url) + '</code>';
       rej.appendChild(t);
       if (window.QRCode) new QRCode(t.querySelector(".qr"), { text: url, width: 180, height: 180, correctLevel: QRCode.CorrectLevel.M });
       else t.querySelector(".qr").textContent = "No se pudo cargar el generador de QR.";
+      const zona = document.createElement("div"); zona.className = "subir no-imprimir";
+      zona.innerHTML = '<span class="estado-subida">Cargando…</span>';
+      t.appendChild(zona);
+      listo.then(() => controlesSubida(zona, c));
     });
   };
   document.getElementById("regen").onclick = pintar;
@@ -332,6 +451,43 @@ function mostrarOrganizador(){
     document.getElementById("aviso").textContent = "Listo: en este celular todas las cajas están cerradas otra vez.";
   };
   pintar();
+}
+
+function controlesSubida(zona, c){
+  const a = ARCHIVOS[c.codigo] || {};
+  const tiene = [a.video ? "🎬 Video" : "", a.imagen ? "🖼️ Imagen" : ""].filter(Boolean).join(" + ");
+  if (!ASSETS || !PUB) {
+    zona.innerHTML = '<span class="estado-subida">' + (tiene || "Sin video ni imagen") +
+      '</span>';
+    return;
+  }
+  zona.innerHTML = '<span class="estado-subida">' + (tiene || "Sin video ni imagen") + '</span>' +
+    '<label class="mini">📎 Subir video o imagen<input type="file" accept="video/*,image/*" hidden></label>' +
+    (tiene ? '<button class="mini quitar">Quitar</button>' : '');
+  const estado = zona.querySelector(".estado-subida");
+  zona.querySelector("input").onchange = async e => {
+    const f = e.target.files[0]; if (!f) return;
+    if (f.size > 20 * 1024 * 1024) { estado.textContent = "El archivo pesa más de 20 MB. Comprímelo e inténtalo de nuevo."; return; }
+    zona.querySelectorAll("label, button").forEach(x => x.hidden = true);
+    try {
+      estado.textContent = "Subiendo " + f.name + "…";
+      const r = await ASSETS.upload(f);
+      const tipo = f.type.startsWith("video/") ? "video" : "imagen";
+      ARCHIVOS[c.codigo] = Object.assign({}, ARCHIVOS[c.codigo], { [tipo]: r.url, [tipo + "Id"]: r.id });
+      estado.textContent = "Guardando en la página…";
+      await guardarArchivos();
+    } catch (err) {
+      estado.textContent = "No se pudo subir: " + (err && err.message ? err.message : "inténtalo de nuevo.");
+      zona.querySelectorAll("label, button").forEach(x => x.hidden = false);
+    }
+  };
+  const q = zona.querySelector(".quitar");
+  if (q) q.onclick = async () => {
+    if (!confirm("¿Quitar el video y la imagen de la caja " + (CONFIG.cajas.indexOf(c) + 1) + "?")) return;
+    delete ARCHIVOS[c.codigo];
+    estado.textContent = "Guardando…";
+    try { await guardarArchivos(); } catch (err) { estado.textContent = "No se pudo guardar. Inténtalo de nuevo."; }
+  };
 }
 
 function confeti(){

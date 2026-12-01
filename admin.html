@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Administración · Mural de cumpleaños</title>
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src https://*.supabase.co; base-uri 'none'; form-action 'none'">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Nunito:wght@400;700;800&display=swap">
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body class="admin-page">
+  <header class="admin-header">
+    <h1>⚙️ Administración</h1>
+    <a href="index.html">← Ver el mural</a>
+  </header>
+
+  <main class="admin-main">
+    <p id="configNotice" class="notice" hidden></p>
+
+    <section id="loginSection" class="panel" aria-labelledby="loginHeading">
+      <h2 id="loginHeading">Iniciar sesión</h2>
+      <p id="demoHint" class="notice" hidden>Modo demostración: los datos ya están escritos, solo pulsa <strong>Entrar</strong>. (Usuario <code>demo@mural.com</code> · contraseña <code>demo1234</code>). Nada se guarda.</p>
+      <form id="loginForm" class="stack">
+        <label>Correo
+          <input id="email" type="email" autocomplete="username" required>
+        </label>
+        <label>Contraseña
+          <input id="password" type="password" autocomplete="current-password" required>
+        </label>
+        <button id="loginBtn" class="btn" type="submit">Entrar</button>
+      </form>
+    </section>
+
+    <section id="deniedSection" class="panel" hidden>
+      <h2>Sin permisos</h2>
+      <p>Iniciaste sesión, pero tu usuario no está en la lista de administradores. Revisa el último paso de <code>schema.sql</code>.</p>
+      <button id="deniedLogout" class="btn secondary" type="button">Cerrar sesión</button>
+    </section>
+
+    <section id="adminSection" hidden aria-labelledby="listHeading">
+      <div class="admin-toolbar">
+        <h2 id="listHeading">Tarjetas</h2>
+        <div class="admin-toolbar-actions">
+          <button id="addCard" class="btn add" type="button">＋ Agregar tarjeta</button>
+          <a class="btn info" href="qr.html" target="_blank" rel="noopener">🖨️ Hoja de QR</a>
+          <button id="logoutBtn" class="btn secondary" type="button">Cerrar sesión</button>
+        </div>
+      </div>
+      <ol id="adminList" class="admin-list"></ol>
+    </section>
+
+    <p id="status" role="status" aria-live="polite"></p>
+  </main>
+
+  <dialog id="cardDialog" aria-labelledby="dialogTitle">
+    <form id="cardForm" class="stack" method="dialog">
+      <h3 id="dialogTitle">Nueva tarjeta</h3>
+      <label>Título de la tarjeta
+        <input id="cardTitle" maxlength="80" required placeholder="Ej. Un abrazo de…">
+      </label>
+      <label>Nombre (opcional)
+        <input id="cardName" maxlength="80" placeholder="Nombre de quien felicita">
+      </label>
+      <label>Dedicatoria
+        <textarea id="cardMessage" maxlength="500" rows="4" placeholder="Escribe unas palabras…"></textarea>
+      </label>
+      <label>Video (opcional)
+        <input id="cardVideo" type="file" accept="video/mp4,video/webm,video/quicktime">
+        <span class="field-help">MP4, WebM o MOV · máximo 50 MB. Mejor si dura menos de un minuto.</span>
+      </label>
+      <p id="currentVideo" class="field-help"></p>
+      <label id="removeVideoRow" class="check" hidden>
+        <input id="removeVideo" type="checkbox"> Quitar el video actual
+      </label>
+      <div class="dialog-actions">
+        <button type="button" class="btn secondary" id="cancelDialog">Cancelar</button>
+        <button type="submit" class="btn" id="saveCard">Guardar</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="qrDialog" aria-labelledby="qrTitle">
+    <div class="stack qr-box">
+      <h3 id="qrTitle">Código QR</h3>
+      <canvas id="qrCanvas" class="qr-canvas" role="img" aria-label="Código QR de la tarjeta"></canvas>
+      <label>Link de la tarjeta
+        <input id="qrLink" readonly>
+      </label>
+      <div class="qr-actions">
+        <button id="qrDownload" class="btn small" type="button">⬇ Descargar PNG</button>
+        <button id="qrCopy" class="btn secondary small" type="button">Copiar link</button>
+        <a id="qrOpen" class="btn secondary small" target="_blank" rel="noopener" href="index.html">Probar link</a>
+      </div>
+      <p class="field-help">Imprime este QR y pégalo en la tarjeta física o en el regalo: al escanearlo se abre solo esa sorpresa.</p>
+      <p id="qrStatus" class="field-help" role="status" aria-live="polite"></p>
+      <div class="dialog-actions"><button id="qrClose" class="btn secondary" type="button">Cerrar</button></div>
+    </div>
+  </dialog>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="js/config.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/vendor/qrcode.js"></script>
+  <script src="js/qr.js"></script>
+  <script src="js/admin.js"></script>
+</body>
+</html>

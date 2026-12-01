@@ -32,14 +32,25 @@
     if (card.message) content.append(el('p', 'card-message', card.message));
 
     if (card.video_path && Api.state === 'ready') {
-      const video = document.createElement('video');
-      video.controls = true;
-      video.playsInline = true;
-      video.preload = 'metadata';
-      video.src = Api.videoUrl(card.video_path);
-      video.setAttribute('aria-label', `Video de felicitación: ${card.title}`);
-      content.append(video);
-    } else {
+      const url = Api.videoUrl(card.video_path);
+      if (card.media_type === 'image') {
+        const img = document.createElement('img');
+        img.src = url;
+        img.alt = `Foto de la felicitación: ${card.title}`;
+        img.loading = 'lazy';
+        img.decoding = 'async';
+        content.append(img);
+      } else {
+        const video = document.createElement('video');
+        video.controls = true;
+        video.playsInline = true;
+        video.preload = 'metadata';
+        video.src = url;
+        video.setAttribute('aria-label', `Video de felicitación: ${card.title}`);
+        content.append(video);
+      }
+    } else if (!card.message) {
+      // Solo se muestra el aviso cuando la tarjeta no tiene nada más que mostrar.
       content.append(el('div', 'empty-video', '🎥 La felicitación en video aparecerá aquí'));
     }
     return content;

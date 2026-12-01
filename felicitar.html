@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Deja tu felicitación 💌</title>
+  <meta name="description" content="Escribe un mensaje y sube una foto o un video para felicitar en este cumpleaños.">
+  <meta name="theme-color" content="#ffe0ed">
+
+  <!-- Protección extra: solo se permite cargar lo que la página realmente usa.
+       (blob: permite reducir las fotos en el celular antes de enviarlas.) -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src https://*.supabase.co; base-uri 'none'; form-action 'none'">
+
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Nunito:wght@400;700;800&display=swap">
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body class="guest-page">
+  <header class="hero hero-small">
+    <div class="balloons" aria-hidden="true">
+      <span>🎈</span><span>🎈</span><span>🎈</span><span>🎈</span><span>🎈</span>
+    </div>
+    <p class="eyebrow">✨ Una celebración hecha con cariño ✨</p>
+    <h1 id="guestTitle">Deja tu felicitación 💌</h1>
+    <p id="guestIntro" class="hero-text">Escribe unas palabras y, si quieres, suma una foto o un video. Quedará guardado en el mural de cumpleaños.</p>
+  </header>
+
+  <main>
+    <p id="demoNotice" class="notice" hidden>Modo demostración: no se envía nada de verdad.</p>
+    <p id="libNotice" class="notice" hidden>No se pudo cargar la conexión con la base de datos. Revisa tu internet e inténtalo de nuevo.</p>
+
+    <section id="formSection" class="panel guest-panel" aria-labelledby="formHeading">
+      <h2 id="formHeading">Tu felicitación</h2>
+      <form id="guestForm" class="stack" novalidate>
+        <label>Tu nombre
+          <input id="gName" maxlength="60" autocomplete="name" required placeholder="¿Quién felicita?">
+        </label>
+        <label>Tu mensaje
+          <textarea id="gMessage" maxlength="500" rows="5" placeholder="Escribe unas palabras bonitas…"></textarea>
+          <span id="gCounter" class="field-help" aria-live="polite">0 / 500</span>
+        </label>
+        <label>Foto o video (opcional)
+          <input id="gFile" type="file" accept="image/jpeg,image/png,image/webp,video/mp4,video/webm,video/quicktime">
+          <span class="field-help">Foto: cualquiera, se reduce sola para enviarla rápido. Video: hasta 25 MB (unos 20 a 30 segundos); si pesa más, grábalo en calidad baja o recórtalo.</span>
+        </label>
+        <p id="fileInfo" class="field-help" aria-live="polite"></p>
+
+        <!-- Trampa para robots: una persona no la ve ni la llena. -->
+        <div class="hp" aria-hidden="true">
+          <label>No llenes este campo
+            <input id="gWebsite" tabindex="-1" autocomplete="off">
+          </label>
+        </div>
+
+        <button id="gSubmit" class="btn" type="submit">Enviar felicitación 💌</button>
+        <p id="gStatus" class="guest-status" role="status" aria-live="polite"></p>
+      </form>
+      <p class="field-help">Tu mensaje se revisa antes de aparecer en el mural.</p>
+    </section>
+
+    <section id="thanksSection" class="panel guest-panel guest-thanks" hidden aria-labelledby="thanksHeading">
+      <p class="thanks-emoji" aria-hidden="true">🎉</p>
+      <h2 id="thanksHeading">¡Gracias por felicitar!</h2>
+      <p>Tu mensaje llegó bien. Aparecerá en el mural en cuanto lo revisen.</p>
+      <button id="again" class="btn secondary" type="button">Enviar otra felicitación</button>
+    </section>
+  </main>
+
+  <footer>
+    <p>Hecho con mucho cariño 💗</p>
+  </footer>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="js/config.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/confetti.js"></script>
+  <script src="js/felicitar.js"></script>
+</body>
+</html>

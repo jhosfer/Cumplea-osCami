@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex, nofollow">
   <title>Administración · Mural de cumpleaños</title>
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src https://*.supabase.co; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: https://*.supabase.co; media-src https://*.supabase.co; connect-src https://*.supabase.co; base-uri 'none'; form-action 'none'">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -46,10 +46,16 @@
         <h2 id="listHeading">Tarjetas</h2>
         <div class="admin-toolbar-actions">
           <button id="addCard" class="btn add" type="button">＋ Agregar tarjeta</button>
+          <button id="guestLink" class="btn info" type="button">🔗 Link para invitados</button>
           <a class="btn info" href="qr.html" target="_blank" rel="noopener">🖨️ Hoja de QR</a>
           <button id="logoutBtn" class="btn secondary" type="button">Cerrar sesión</button>
         </div>
       </div>
+      <section id="pendingSection" class="pending-section" hidden aria-labelledby="pendingHeading">
+        <h3 id="pendingHeading">Por aprobar <span id="pendingCount"></span></h3>
+        <p class="field-help">Felicitaciones que enviaron los invitados. No se ven en el mural hasta que las apruebes.</p>
+        <ol id="pendingList" class="admin-list"></ol>
+      </section>
       <ol id="adminList" class="admin-list"></ol>
     </section>
 
@@ -74,7 +80,7 @@
       </label>
       <p id="currentVideo" class="field-help"></p>
       <label id="removeVideoRow" class="check" hidden>
-        <input id="removeVideo" type="checkbox"> Quitar el video actual
+        <input id="removeVideo" type="checkbox"> Quitar el archivo actual
       </label>
       <div class="dialog-actions">
         <button type="button" class="btn secondary" id="cancelDialog">Cancelar</button>

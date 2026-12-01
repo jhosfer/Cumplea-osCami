@@ -1,5 +1,6 @@
 // Panel de administración: login, lista de tarjetas, crear/editar/borrar,
-// reordenar y subir un video por tarjeta.
+// reordenar, subir un video por tarjeta y aprobar las felicitaciones que
+// envían los invitados.
 (function () {
   const cfg = window.APP_CONFIG;
   const $ = (selector) => document.querySelector(selector);
@@ -7,6 +8,9 @@
   const statusEl = $('#status');
   const sections = { login: $('#loginSection'), denied: $('#deniedSection'), admin: $('#adminSection') };
   const listEl = $('#adminList');
+  const pendingSection = $('#pendingSection');
+  const pendingListEl = $('#pendingList');
+  const pendingCountEl = $('#pendingCount');
   const dialog = $('#cardDialog');
   const form = $('#cardForm');
   const saveBtn = $('#saveCard');
@@ -25,7 +29,8 @@
   const MAX_BYTES = (cfg.MAX_VIDEO_MB || 50) * 1024 * 1024;
   const ALLOWED_TYPES = ['video/mp4', 'video/webm', 'video/quicktime'];
 
-  let cards = [];
+  let cards = [];          // tarjetas aprobadas (las que ve el público)
+  let pending = [];        // felicitaciones de invitados por aprobar
   let editing = null;      // tarjeta que se está editando (null = nueva)
   let busy = false;        // evita doble clic mientras se guarda
   let lastUid;             // evita repetir la carga por eventos duplicados de sesión
@@ -64,9 +69,15 @@
     cancelBtn.disabled = value;
     saveBtn.textContent = value ? 'Guardando…' : 'Guardar';
     renderList();   // vuelve a pintar los botones con el estado "ocupado" correcto
+    renderPending();
   }
 
   // ---------- Lista ----------
+  function mediaLabel(card) {
+    if (!card.video_path) return 'Sin archivo';
+    return card.media_type === 'image' ? '🖼️ Con foto' : '🎥 Con video';
+  }
+
   function renderList() {
     listEl.replaceChildren();
     if (!cards.length) {
@@ -82,7 +93,7 @@
         const text = card.message.length > 90 ? `${card.message.slice(0, 90)}…` : card.message;
         info.append(el('span', 'admin-item-msg', text));
       }
-      info.append(el('span', 'admin-item-video', card.video_path ? '🎥 Con video' : 'Sin video'));
+      info.append(el('span', 'admin-item-video', mediaLabel(card)));
 
       const actions = el('div', 'admin-item-actions');
       const mk = (label, aria, handler, extra) => {
@@ -107,15 +118,87 @@
     });
   }
 
-  async function refresh() {
-    const { data, error } = await Api.listCards();
+  // ---------- Felicitaciones por aprobar ----------
+  // Vista previa del archivo que mandó el invitado (foto o video).
+  function pendingMedia(card) {
+    if (!card.video_path) return null;
+    if (Api.state !== 'ready') return el('span', 'admin-item-video', mediaLabel(card));
+    const url = Api.videoUrl(card.video_path);
+    if (card.media_type === 'image') {
+      const img = document.createElement('img');
+      img.className = 'admin-thumb';
+      img.src = url;
+      img.alt = `Foto enviada: ${card.title}`;
+      img.loading = 'lazy';
+      return img;
+    }
+    const video = document.createElement('video');
+    video.className = 'admin-thumb';
+    video.controls = true;
+    video.playsInline = true;
+    video.preload = 'metadata';
+    video.src = url;
+    return video;
+  }
+
+  function renderPending() {
+    pendingListEl.replaceChildren();
+    pendingSection.hidden = !pending.length;
+    pendingCountEl.textContent = pending.length ? `(${pending.length})` : '';
+    pending.forEach((card) => {
+      const item = el('li', 'admin-item is-pending');
+      const info = el('div', 'admin-item-info');
+      info.append(el('strong', '', card.title));
+      if (card.message) info.append(el('span', 'admin-item-text', card.message));
+      const media = pendingMedia(card);
+      if (media) info.append(media);
+
+      const actions = el('div', 'admin-item-actions');
+      const approveBtn = el('button', 'btn small add', 'Aprobar');
+      approveBtn.type = 'button';
+      approveBtn.setAttribute('aria-label', `Aprobar: ${card.title}`);
+      approveBtn.disabled = busy;
+      approveBtn.addEventListener('click', () => approve(card));
+      const rejectBtn = el('button', 'btn small danger', 'Rechazar');
+      rejectBtn.type = 'button';
+      rejectBtn.setAttribute('aria-label', `Rechazar: ${card.title}`);
+      rejectBtn.disabled = busy;
+      rejectBtn.addEventListener('click', () => removeCard(card, true));
+      actions.append(approveBtn, rejectBtn);
+
+      item.append(info, actions);
+      pendingListEl.append(item);
+    });
+  }
+
+  async function approve(card) {
+    if (busy) return;
+    setBusy(true);
+    const position = cards.length ? Math.max(...cards.map((c) => c.position || 0)) + 1 : 0;
+    const { error } = await Api.approveCard(card.id, position);
+    setBusy(false);
     if (error) {
-      console.error('listCards:', error);
+      console.error('approveCard:', error);
+      say(`No se pudo aprobar: ${friendlyError(error)}`, 'error');
+    } else {
+      say('Felicitación aprobada: ya aparece en el mural 💗', 'ok');
+    }
+    await refresh();
+  }
+
+  async function refresh() {
+    const { data, error } = await Api.listAllCards();
+    if (error) {
+      console.error('listAllCards:', error);
       say(`No se pudieron cargar las tarjetas: ${friendlyError(error)}`, 'error');
       return;
     }
-    cards = data;
+    cards = data.filter((c) => c.approved !== false);
+    pending = data
+      .filter((c) => c.approved === false)
+      .sort((a, b) => String(a.created_at).localeCompare(String(b.created_at)));
     renderList();
+    renderPending();
   }
 
   async function move(index, direction) {
@@ -133,9 +216,12 @@
     await refresh();
   }
 
-  async function removeCard(card) {
+  async function removeCard(card, rejecting) {
     if (busy) return;
-    if (!window.confirm(`¿Eliminar la tarjeta “${card.title}”? Esta acción no se puede deshacer.`)) return;
+    const question = rejecting
+      ? `¿Rechazar la felicitación “${card.title}”? Se borrará para siempre, junto con su archivo.`
+      : `¿Eliminar la tarjeta “${card.title}”? Esta acción no se puede deshacer.`;
+    if (!window.confirm(question)) return;
     setBusy(true);
     const { error, storageError } = await Api.deleteCard(card);
     setBusy(false);
@@ -146,9 +232,9 @@
     }
     if (storageError) {
       console.error('removeVideo:', storageError);
-      say('Tarjeta eliminada, pero su video no pudo borrarse del almacenamiento.', 'error');
+      say('Tarjeta eliminada, pero su archivo no pudo borrarse del almacenamiento.', 'error');
     } else {
-      say('Tarjeta eliminada.', 'ok');
+      say(rejecting ? 'Felicitación rechazada y borrada.' : 'Tarjeta eliminada.', 'ok');
     }
     await refresh();
   }
@@ -175,6 +261,17 @@
     }
   }
 
+  // ---------- Link para invitados ----------
+  async function copyGuestLink() {
+    const link = new URL('felicitar.html', window.location.href).href;
+    try {
+      await navigator.clipboard.writeText(link);
+      say(`Link para invitados copiado: ${link}`, 'ok');
+    } catch (err) {
+      say(`Copia este link y compártelo con los invitados: ${link}`, 'ok');
+    }
+  }
+
   // ---------- Diálogo crear / editar ----------
   function openDialog(card) {
     editing = card || null;
@@ -185,7 +282,7 @@
     $('#cardMessage').value = card ? card.message : '';
     const hasVideo = !!(card && card.video_path);
     removeVideoRow.hidden = !hasVideo;
-    currentVideoEl.textContent = hasVideo ? 'Esta tarjeta ya tiene un video. Si subes otro, lo reemplaza.' : '';
+    currentVideoEl.textContent = hasVideo ? 'Esta tarjeta ya tiene un archivo (video o foto). Si subes un video, lo reemplaza.' : '';
     dialog.showModal();
     $('#cardTitle').focus();
   }
@@ -229,7 +326,9 @@
         title,
         name: $('#cardName').value.trim(),
         message: $('#cardMessage').value.trim(),
-        video_path: videoPath
+        video_path: videoPath,
+        // Lo que subes aquí es siempre video; si no cambió el archivo, se conserva su tipo.
+        media_type: file ? 'video' : (videoPath ? ((editing && editing.media_type) || 'video') : null)
       };
       const position = cards.length ? Math.max(...cards.map((c) => c.position || 0)) + 1 : 0;
       const result = editing
@@ -305,6 +404,7 @@
       });
       $('#logoutBtn').addEventListener('click', () => { show('login'); say('Sesión cerrada.', 'ok'); });
       $('#addCard').addEventListener('click', () => openDialog(null));
+    $('#guestLink').addEventListener('click', copyGuestLink);
       cancelBtn.addEventListener('click', () => dialog.close());
       form.addEventListener('submit', onSubmit);
       $('#qrClose').addEventListener('click', () => qrDialog.close());
@@ -324,6 +424,7 @@
     $('#logoutBtn').addEventListener('click', onLogout);
     $('#deniedLogout').addEventListener('click', onLogout);
     $('#addCard').addEventListener('click', () => openDialog(null));
+    $('#guestLink').addEventListener('click', copyGuestLink);
     cancelBtn.addEventListener('click', () => dialog.close());
     form.addEventListener('submit', onSubmit);
     $('#qrClose').addEventListener('click', () => qrDialog.close());

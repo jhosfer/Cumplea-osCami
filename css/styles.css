@@ -401,3 +401,66 @@ footer { padding: 36px 20px 44px; text-align: center; color: #8a3f70; font-weigh
 /* Botón de administración en el pie de la portada */
 footer p { margin: 0 0 14px; }
 .admin-link { opacity: .85; }
+
+/* ---------- Fotos en las tarjetas ---------- */
+.card img {
+  display: block;
+  width: 100%;
+  max-height: 420px;
+  object-fit: cover;
+  border-radius: 14px;
+  background: #f3e6ee;
+}
+
+/* ---------- Página para invitados (felicitar.html) ---------- */
+.hero.hero-small { padding: 44px 20px 52px; }
+
+.guest-panel {
+  max-width: 560px;
+  margin: 28px auto;
+  padding: 26px;
+  border-radius: var(--radius);
+  background: #ffffffd9;
+  border: 1px solid #f3cde0;
+  box-shadow: var(--shadow);
+}
+.guest-panel h2 { margin: 0 0 14px; font-size: 1.6rem; color: var(--pink-title); }
+.guest-panel textarea { resize: vertical; min-height: 120px; }
+.guest-panel .btn { justify-self: start; }
+.guest-status { min-height: 1.5em; margin: 0; font-weight: 700; }
+.guest-status[data-kind="error"] { color: var(--red); }
+.guest-thanks { text-align: center; }
+.guest-thanks .btn { margin-top: 8px; }
+.thanks-emoji { margin: 0; font-size: 3.4rem; line-height: 1; }
+
+/* Campo trampa para robots: fuera de pantalla, no se ve ni se llena a mano */
+.hp {
+  position: absolute;
+  left: -9999px;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+
+/* ---------- Felicitaciones por aprobar (administración) ---------- */
+.pending-section {
+  margin: 0 0 28px;
+  padding: 16px;
+  border-radius: 18px;
+  background: #fff6d6;
+  border: 1px solid #f0d98a;
+}
+.pending-section h3 { margin: 0 0 4px; font-size: 1.3rem; color: var(--ink); }
+.pending-section .admin-list { margin-top: 12px; }
+.admin-item.is-pending { border-color: #f0d98a; background: #fffdf3; }
+.admin-item-text { white-space: pre-wrap; font-size: .95rem; }
+.admin-thumb {
+  display: block;
+  width: 100%;
+  max-width: 320px;
+  max-height: 220px;
+  margin-top: 8px;
+  border-radius: 12px;
+  object-fit: cover;
+  background: #222;
+}

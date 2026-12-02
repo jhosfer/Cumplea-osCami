@@ -100,6 +100,7 @@
     });
     const done = mapData.filter((s) => s.status === 'completed').length;
     $('#advProgress').textContent = `${done} / ${mapData.length} estaciones`;
+    $('#advSurprise').hidden = done < mapData.length;
   }
 
   async function loadMap() {

@@ -31,3 +31,4 @@
 
 @media (prefers-reduced-motion: reduce) { .adv-node.open { animation: none; } }
 .adv-page [hidden] { display: none !important; }
+.adv-surprise { margin: 6px 0 0; }

@@ -2,7 +2,7 @@
 // Se pega sola al principio de la página (sticky) y marca dónde estás.
 (function () {
   const page = (window.location.pathname.split('/').pop() || 'index.html').toLowerCase();
-  const onAdventure = page === 'aventura.html';
+  const onAdventure = page === 'aventura.html' || page === 'sorpresa.html';
 
   const items = [
     { id: 'inicio', icon: '🏠', label: 'Inicio', href: 'index.html' },
@@ -26,6 +26,7 @@
     icon.textContent = it.icon;
     const label = document.createElement('span');
     label.textContent = it.label;
+    if (it.id === 'aventura') label.id = 'navAdvLabel';
     a.append(icon, label);
     bar.append(a);
     links[it.id] = a;
@@ -39,6 +40,21 @@
       else a.removeAttribute('aria-current');
     });
   }
+
+  // Contador: "Aventura · 1/4" (si no se puede consultar, queda sin número).
+  async function showProgress() {
+    try {
+      if (!window.Api || window.Api.state === 'lib-error') return;
+      const { data } = await window.Api.adventureMap();
+      if (!Array.isArray(data) || !data.length) return;
+      const done = data.filter((x) => x.status === 'completed').length;
+      const label = document.getElementById('navAdvLabel');
+      if (label) label.textContent = `Aventura · ${done}/${data.length}`;
+      const hero = document.getElementById('heroAdv');
+      if (hero) hero.textContent = `🗺️ Ir a la aventura · ${done} de ${data.length}`;
+    } catch (e) { /* sin contador */ }
+  }
+  showProgress();
 
   if (onAdventure) { activate('aventura'); return; }
 

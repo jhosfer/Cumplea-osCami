@@ -356,6 +356,37 @@
     return { url: data ? data.signedUrl : null, error };
   }
 
+  // ----- Sorpresa final (ticket + pistas): solo se entrega al completar todo -----
+  const demoFinal = state === 'demo' ? {
+    id: 1, passenger: 'Pasajera VIP', flight_code: 'AMOR-2026', origin: 'Medellín',
+    destinations: ['Paraguay', 'Argentina', 'Brasil'], departure: '¡Es sorpresa! 🤫', gate: '∞', seat: 'Junto a mí',
+    boarding_note: 'Presenta este ticket y tu mejor sonrisa.',
+    clues_intro: 'Tu equipaje de mano está escondido. Sigue las pistas 🎁',
+    clues: ['EJEMPLO: busca donde guardas tus libros.', 'EJEMPLO: ahora mira donde se enfría la comida.', 'EJEMPLO: la última pista te lleva al regalo.'],
+    final_message: 'Gracias por ser mi compañera de aventuras. ¡Nos vamos de viaje! 💗'
+  } : null;
+
+  async function adventureFinal() {
+    if (demoStations) {
+      if (!demoStations.length || demoStations.some((o) => !o.completed_at)) return { error: null, data: { error: 'locked' } };
+      const { id, ...visible } = demoFinal;
+      return { error: null, data: { ...visible } };
+    }
+    const { data, error } = await client.rpc('adventure_final');
+    return { data, error };
+  }
+
+  async function getFinalConfig() {
+    if (demoFinal) return { data: { ...demoFinal }, error: null };
+    const { data, error } = await client.from('adventure_final').select('*').eq('id', 1).maybeSingle();
+    return { data, error };
+  }
+
+  async function saveFinalConfig(payload) {
+    if (demoFinal) { Object.assign(demoFinal, payload); return { error: null }; }
+    return client.from('adventure_final').upsert({ ...payload, id: 1, updated_at: new Date().toISOString() });
+  }
+
   // ---------- Sesión de administrador ----------
   async function getSession() {
     const { data } = await client.auth.getSession();
@@ -395,6 +426,7 @@
     videoUrl, uploadVideo, removeVideo, submitGuest,
     adventureMap, adventureOpen, adventureSubmit, adventureUpload,
     listStations, saveStation, deleteStation, resetStations, regenerateToken, evidenceUrl,
+    adventureFinal, getFinalConfig, saveFinalConfig,
     getSession, checkAdmin, signIn, signOut, onAuthChange
   };
 })();

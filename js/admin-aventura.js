@@ -172,6 +172,40 @@
     });
   }
 
+  // ---------- Sorpresa final ----------
+  const finalDialog = $('#finalDialog');
+  const lines = (id) => $(id).value.split('\n').map((x) => x.trim()).filter(Boolean);
+
+  async function openFinal() {
+    const { data, error } = await Api.getFinalConfig();
+    if (error) { say(`No se pudo cargar: ${friendlyError(error)}`, 'error'); return; }
+    const f = data || {};
+    $('#gPassenger').value = f.passenger || ''; $('#gFlight').value = f.flight_code || '';
+    $('#gOrigin').value = f.origin || ''; $('#gDest').value = (f.destinations || []).join('\n');
+    $('#gDeparture').value = f.departure || ''; $('#gGate').value = f.gate || ''; $('#gSeat').value = f.seat || '';
+    $('#gNote').value = f.boarding_note || ''; $('#gIntro').value = f.clues_intro || '';
+    $('#gClues').value = (f.clues || []).join('\n'); $('#gFinal').value = f.final_message || '';
+    $('#finalWarn').hidden = !(f.clues || []).some((c) => /^\s*EJEMPLO/i.test(c));
+    finalDialog.showModal();
+  }
+
+  async function saveFinal(ev) {
+    ev.preventDefault();
+    const payload = {
+      passenger: $('#gPassenger').value.trim() || 'Pasajera VIP', flight_code: $('#gFlight').value.trim() || 'AMOR-2026',
+      origin: $('#gOrigin').value.trim() || 'Medellín', destinations: lines('#gDest'),
+      departure: $('#gDeparture').value.trim(), gate: $('#gGate').value.trim(), seat: $('#gSeat').value.trim(),
+      boarding_note: $('#gNote').value.trim(), clues_intro: $('#gIntro').value.trim(),
+      clues: lines('#gClues'), final_message: $('#gFinal').value.trim()
+    };
+    finalDialog.close();
+    await run(async () => {
+      const { error } = await Api.saveFinalConfig(payload);
+      if (error) { say(`No se guardó: ${friendlyError(error)}`, 'error'); return; }
+      say('Sorpresa final guardada 🎫', 'ok');
+    });
+  }
+
   // ---------- Sesión ----------
   async function handleSession(session) {
     const uid = session ? session.user.id : null;
@@ -194,6 +228,9 @@
   function wire() {
     $('#addStation').addEventListener('click', () => openDialog(null));
     $('#resetAll').addEventListener('click', () => reset(stations.filter((s) => s.completed_at), '¿Reiniciar TODA la aventura? Se borran todas las fotos de evidencia.'));
+    $('#editFinal').addEventListener('click', openFinal);
+    $('#finalCancel').addEventListener('click', () => finalDialog.close());
+    $('#finalForm').addEventListener('submit', saveFinal);
     $('#stCancel').addEventListener('click', () => dialog.close());
     form.addEventListener('submit', onSave);
     $('#qrClose').addEventListener('click', () => qrDialog.close());

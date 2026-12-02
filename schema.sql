@@ -22,7 +22,7 @@
 --   · Nadie puede agregarse a `admins` desde el navegador: solo desde este
 --     editor SQL.
 --   · Aventura: las estaciones y sus respuestas están en una tabla cerrada al
---     público; la página solo puede preguntarle a 3 funciones que validan
+--     público; la página solo puede preguntarle a 4 funciones (3 de estaciones y la sorpresa final, que solo se entrega al completar todas) que validan
 --     la respuesta dentro de la base de datos. Las fotos de evidencia van a
 --     un bucket privado que solo ve el administrador.
 -- =====================================================================
@@ -517,6 +517,71 @@ select * from (values
       '¡Completaste la aventura! Te espera tu sorpresa 💗')
 ) as v("position", title, story, riddle, hint, answers, evidence_prompt, success_message)
 where not exists (select 1 from public.adventure_stations);
+
+
+-- ---------- PASO 5B · Sorpresa final (ticket de viaje + pistas) ----------
+-- Una sola fila (id = 1). Está cerrada al público: la página solo puede pedirla
+-- con adventure_final(), que la entrega únicamente cuando TODAS las estaciones
+-- están completadas. Se edita desde admin-aventura.html.
+
+create table if not exists public.adventure_final (
+  id             integer primary key default 1 check (id = 1),
+  passenger      text   not null default 'Pasajera VIP'   check (char_length(passenger) <= 60),
+  flight_code    text   not null default 'AMOR-2026'      check (char_length(flight_code) <= 30),
+  origin         text   not null default 'Medellín'       check (char_length(origin) <= 60),
+  destinations   text[] not null default array['Paraguay','Argentina','Brasil'],
+  departure      text   not null default '¡Es sorpresa! 🤫' check (char_length(departure) <= 80),
+  gate           text   not null default '∞'              check (char_length(gate) <= 30),
+  seat           text   not null default 'Junto a mí'     check (char_length(seat) <= 30),
+  boarding_note  text   not null default 'Presenta este ticket y tu mejor sonrisa.' check (char_length(boarding_note) <= 200),
+  clues_intro    text   not null default 'Tu equipaje de mano está escondido. Sigue las pistas 🎁' check (char_length(clues_intro) <= 300),
+  clues          text[] not null default array['EJEMPLO: escribe aquí tu primera pista','EJEMPLO: segunda pista','EJEMPLO: la última pista te lleva al regalo'],
+  final_message  text   not null default '' check (char_length(final_message) <= 600),
+  updated_at     timestamptz not null default now()
+);
+
+alter table public.adventure_final enable row level security;
+revoke all on public.adventure_final from anon;
+grant select, insert, update, delete on public.adventure_final to authenticated;
+
+drop policy if exists adventure_final_admin_all on public.adventure_final;
+create policy adventure_final_admin_all on public.adventure_final
+  for all to authenticated
+  using (public.is_admin()) with check (public.is_admin());
+
+insert into public.adventure_final (id) values (1) on conflict (id) do nothing;
+
+-- Devuelve la sorpresa solo si ya se completaron todas las estaciones.
+create or replace function public.adventure_final()
+returns jsonb
+language plpgsql
+security definer
+set search_path = public
+stable
+as $$
+declare
+  f public.adventure_final%rowtype;
+begin
+  if exists (select 1 from public.adventure_stations) is false
+     or exists (select 1 from public.adventure_stations where completed_at is null) then
+    return jsonb_build_object('error', 'locked');
+  end if;
+  select * into f from public.adventure_final where id = 1;
+  if not found then
+    return jsonb_build_object('error', 'not_found');
+  end if;
+  return jsonb_build_object(
+    'passenger', f.passenger, 'flight_code', f.flight_code, 'origin', f.origin,
+    'destinations', to_jsonb(f.destinations), 'departure', f.departure,
+    'gate', f.gate, 'seat', f.seat, 'boarding_note', f.boarding_note,
+    'clues_intro', f.clues_intro, 'clues', to_jsonb(f.clues),
+    'final_message', f.final_message
+  );
+end;
+$$;
+
+revoke all on function public.adventure_final() from public;
+grant execute on function public.adventure_final() to anon, authenticated;
 
 
 -- ---------- PASO 6 · Tu usuario como administrador ----------

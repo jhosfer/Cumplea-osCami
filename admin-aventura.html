@@ -42,6 +42,7 @@
         <h2 id="listHeading">Estaciones</h2>
         <div class="admin-toolbar-actions">
           <button id="addStation" class="btn add" type="button">＋ Agregar estación</button>
+          <button id="editFinal" class="btn info" type="button">🎫 Sorpresa final</button>
           <button id="resetAll" class="btn danger" type="button">↺ Reiniciar toda la aventura</button>
           <button id="logoutBtn" class="btn secondary" type="button">Cerrar sesión</button>
         </div>
@@ -72,6 +73,34 @@
       <div class="dialog-actions">
         <button type="button" class="btn secondary" id="stCancel">Cancelar</button>
         <button type="submit" class="btn" id="stSave">Guardar</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="finalDialog" aria-labelledby="finalTitle">
+    <form id="finalForm" class="stack" method="dialog">
+      <h3 id="finalTitle">Sorpresa final (ticket + pistas)</h3>
+      <p class="field-help">Solo se muestra cuando ella completa todas las estaciones.</p>
+      <label>Pasajera <input id="gPassenger" maxlength="60"></label>
+      <label>Código de vuelo <input id="gFlight" maxlength="30"></label>
+      <label>Sales de <input id="gOrigin" maxlength="60"></label>
+      <label>Destinos (uno por línea)
+        <textarea id="gDest" rows="3" maxlength="300"></textarea>
+      </label>
+      <label>Salida (texto libre) <input id="gDeparture" maxlength="80"></label>
+      <label>Puerta <input id="gGate" maxlength="30"></label>
+      <label>Asiento <input id="gSeat" maxlength="30"></label>
+      <label>Nota del ticket <input id="gNote" maxlength="200"></label>
+      <label>Texto antes de las pistas <textarea id="gIntro" rows="2" maxlength="300"></textarea></label>
+      <label>Pistas del regalo (una por línea, en orden)
+        <textarea id="gClues" rows="6" maxlength="1500"></textarea>
+        <span class="field-help">Se muestran de a una. Borra las de EJEMPLO.</span>
+      </label>
+      <label>Mensaje final (opcional) <textarea id="gFinal" rows="3" maxlength="600"></textarea></label>
+      <p id="finalWarn" class="notice" hidden>⚠️ Aún tienes pistas de EJEMPLO.</p>
+      <div class="dialog-actions">
+        <button type="button" class="btn secondary" id="finalCancel">Cancelar</button>
+        <button type="submit" class="btn" id="finalSave">Guardar</button>
       </div>
     </form>
   </dialog>

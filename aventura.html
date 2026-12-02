@@ -35,6 +35,7 @@
         <div id="advNodes" class="adv-nodes"></div>
       </div>
       <p class="adv-hint">Cada estación se abre escaneando su código QR.</p>
+      <p id="advSurprise" class="adv-surprise" hidden><a class="btn" href="sorpresa.html">🎫 Ver tu sorpresa</a></p>
     </div>
 
     <section id="advStation" class="panel adv-panel" hidden aria-labelledby="stTitle">
@@ -63,7 +64,10 @@
           <canvas id="stQr" class="adv-qr" aria-label="Código QR de la siguiente estación"></canvas>
           <p><a id="stNextLink" class="btn secondary" href="#">Abrir la siguiente estación</a></p>
         </div>
-        <p id="stFinale" class="adv-finale" hidden>👑 ¡Llegaste al castillo! 👑</p>
+        <div id="stFinale" hidden>
+          <p class="adv-finale">👑 ¡Llegaste al castillo! 👑</p>
+          <p><a class="btn" href="sorpresa.html">🎫 Ver tu sorpresa</a></p>
+        </div>
       </div>
     </section>
   </main>

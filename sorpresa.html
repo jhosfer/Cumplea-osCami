@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Tu sorpresa ✈️</title>
+  <meta name="theme-color" content="#2b1d52">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src https://*.supabase.co; base-uri 'none'; form-action 'none'">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Nunito:wght@400;700;800&family=Press+Start+2P&display=swap">
+  <link rel="stylesheet" href="css/styles.css">
+  <link rel="stylesheet" href="css/sorpresa.css">
+</head>
+<body class="sky-page">
+  <main class="sky-main">
+    <p id="demoNotice" class="notice" hidden>Modo demostración: se muestra con datos de ejemplo.</p>
+    <p id="skyMessage" class="notice" hidden role="status"></p>
+    <p id="skyLocked" class="sky-locked" hidden>
+      Esta sorpresa se abre cuando completes todas las estaciones. 🔒<br>
+      <a class="btn" href="aventura.html">🗺️ Volver a la aventura</a>
+    </p>
+
+    <article id="ticket" class="ticket" hidden aria-label="Tarjeta de embarque">
+      <header class="ticket-head">
+        <span class="ticket-brand">✈️ Amor Airlines</span>
+        <span class="ticket-kind">TARJETA DE EMBARQUE</span>
+      </header>
+      <div class="ticket-body">
+        <section class="ticket-main">
+          <dl class="ticket-grid">
+            <div><dt>Pasajera</dt><dd id="tPassenger"></dd></div>
+            <div><dt>Vuelo</dt><dd id="tFlight"></dd></div>
+            <div><dt>Salida</dt><dd id="tDeparture"></dd></div>
+            <div><dt>Puerta</dt><dd id="tGate"></dd></div>
+            <div><dt>Asiento</dt><dd id="tSeat"></dd></div>
+          </dl>
+          <p class="ticket-label">Ruta</p>
+          <ol id="tRoute" class="ticket-route"></ol>
+          <p id="tNote" class="ticket-note"></p>
+        </section>
+        <aside class="ticket-stub" aria-hidden="true">
+          <canvas id="tBarcode" class="ticket-barcode"></canvas>
+          <p class="ticket-stub-text">¡Buen viaje!</p>
+        </aside>
+      </div>
+    </article>
+
+    <section id="clues" class="panel clues" hidden aria-labelledby="cluesTitle">
+      <h2 id="cluesTitle">🎁 Pistas de tu regalo</h2>
+      <p id="cluesIntro"></p>
+      <ol id="cluesList" class="clues-list"></ol>
+      <button id="nextClue" class="btn" type="button">Revelar la primera pista</button>
+      <p id="finalMessage" class="final-message" hidden></p>
+    </section>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="js/config.js"></script>
+  <script src="js/confetti.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/sorpresa.js"></script>
+  <script src="js/nav.js"></script>
+</body>
+</html>

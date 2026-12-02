@@ -20,11 +20,6 @@
   const removeVideoBox = $('#removeVideo');
   const currentVideoEl = $('#currentVideo');
 
-  const qrDialog = $('#qrDialog');
-  const qrCanvas = $('#qrCanvas');
-  const qrLink = $('#qrLink');
-  const qrStatus = $('#qrStatus');
-  let qrCard = null;       // tarjeta cuyo QR se está mostrando
 
   const MAX_BYTES = (cfg.MAX_VIDEO_MB || 50) * 1024 * 1024;
   const ALLOWED_TYPES = ['video/mp4', 'video/webm', 'video/quicktime'];
@@ -105,14 +100,13 @@
       };
       const up = mk('↑', 'Subir', () => move(i, -1), 'secondary');
       const down = mk('↓', 'Bajar', () => move(i, 1), 'secondary');
-      const qr = mk('QR', 'Ver código QR de', () => openQr(card), 'info');
       const edit = mk('Editar', 'Editar', () => openDialog(card));
       const del = mk('Eliminar', 'Eliminar', () => removeCard(card), 'danger');
       up.disabled = busy || i === 0;
       down.disabled = busy || i === cards.length - 1;
       edit.disabled = busy;
       del.disabled = busy;
-      actions.append(up, down, qr, edit, del);
+      actions.append(up, down, edit, del);
       item.append(info, actions);
       listEl.append(item);
     });
@@ -237,28 +231,6 @@
       say(rejecting ? 'Felicitación rechazada y borrada.' : 'Tarjeta eliminada.', 'ok');
     }
     await refresh();
-  }
-
-  // ---------- Código QR de una tarjeta ----------
-  function openQr(card) {
-    qrCard = card;
-    const link = QR.cardLink(card.id);
-    $('#qrTitle').textContent = `QR · ${card.title}`;
-    QR.render(qrCanvas, link, { size: 360, caption: card.title });
-    qrLink.value = link;
-    $('#qrOpen').href = link;
-    qrStatus.textContent = '';
-    qrDialog.showModal();
-  }
-
-  async function copyQrLink() {
-    try {
-      await navigator.clipboard.writeText(qrLink.value);
-      qrStatus.textContent = 'Link copiado ✔';
-    } catch (err) {
-      qrLink.select();      // plan B: queda seleccionado para copiarlo a mano
-      qrStatus.textContent = 'No se pudo copiar solo: el link quedó seleccionado, cópialo con Ctrl+C.';
-    }
   }
 
   // ---------- Link para invitados ----------
@@ -407,9 +379,6 @@
     $('#guestLink').addEventListener('click', copyGuestLink);
       cancelBtn.addEventListener('click', () => dialog.close());
       form.addEventListener('submit', onSubmit);
-      $('#qrClose').addEventListener('click', () => qrDialog.close());
-      $('#qrDownload').addEventListener('click', () => QR.downloadPng(qrCanvas, qrCard && qrCard.title));
-      $('#qrCopy').addEventListener('click', copyQrLink);
       show('login');
       return;
     }
@@ -427,9 +396,6 @@
     $('#guestLink').addEventListener('click', copyGuestLink);
     cancelBtn.addEventListener('click', () => dialog.close());
     form.addEventListener('submit', onSubmit);
-    $('#qrClose').addEventListener('click', () => qrDialog.close());
-    $('#qrDownload').addEventListener('click', () => QR.downloadPng(qrCanvas, qrCard && qrCard.title));
-    $('#qrCopy').addEventListener('click', copyQrLink);
 
     Api.onAuthChange((event, session) => handleSession(session));
     // Respaldo por si la versión de la librería no emite INITIAL_SESSION.

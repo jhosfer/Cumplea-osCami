@@ -4,7 +4,7 @@
 -- Cómo usarlo:
 --   1. Supabase → SQL Editor → New query → pega TODO este archivo → Run.
 --   2. Authentication → Users → Add user (tu correo y una contraseña larga).
---   3. Vuelve al SQL Editor, cambia el correo del PASO 5 (al final) por el
+--   3. Vuelve al SQL Editor, cambia el correo del PASO 6 (al final) por el
 --      tuyo y ejecútalo: así tu usuario queda como administrador.
 --
 -- Se puede ejecutar más de una vez sin romper nada (también si ya lo
@@ -21,6 +21,10 @@
 --     tarjetas oficiales.
 --   · Nadie puede agregarse a `admins` desde el navegador: solo desde este
 --     editor SQL.
+--   · Aventura: las estaciones y sus respuestas están en una tabla cerrada al
+--     público; la página solo puede preguntarle a 3 funciones que validan
+--     la respuesta dentro de la base de datos. Las fotos de evidencia van a
+--     un bucket privado que solo ve el administrador.
 -- =====================================================================
 
 
@@ -243,7 +247,279 @@ create policy "felicitaciones_delete_admin"
   using (bucket_id = 'felicitaciones' and public.is_admin());
 
 
--- ---------- PASO 5 · Tu usuario como administrador ----------
+-- ---------- PASO 5 · Aventura (estaciones con QR) ----------
+
+-- Las estaciones, con sus acertijos y RESPUESTAS, viven en una tabla que el
+-- público NO puede leer (el repositorio es público y las respuestas no
+-- pueden estar en el código). La página solo habla con tres funciones que
+-- revisan todo dentro de la base de datos: adventure_map, adventure_open y
+-- adventure_submit.
+create table if not exists public.adventure_stations (
+  id              uuid primary key default gen_random_uuid(),
+  "position"      integer not null unique,
+  title           text not null check (char_length(title) between 1 and 80),
+  story           text not null default '' check (char_length(story) <= 1000),
+  riddle          text not null default '' check (char_length(riddle) <= 600),
+  hint            text not null default '' check (char_length(hint) <= 300),
+  answers         text[] not null default '{}',
+  evidence_prompt text not null default '' check (char_length(evidence_prompt) <= 300),
+  success_message text not null default '' check (char_length(success_message) <= 600),
+  -- Código secreto del QR de esta estación (32 caracteres al azar).
+  token           text not null unique default replace(gen_random_uuid()::text, '-', ''),
+  completed_at    timestamptz,
+  evidence_path   text,
+  created_at      timestamptz not null default now()
+);
+
+alter table public.adventure_stations enable row level security;
+revoke all on public.adventure_stations from anon;
+grant select, insert, update, delete on public.adventure_stations to authenticated;
+
+drop policy if exists "adventure_admin_all" on public.adventure_stations;
+create policy "adventure_admin_all"
+  on public.adventure_stations for all
+  to authenticated
+  using (public.is_admin())
+  with check (public.is_admin());
+
+-- Compara respuestas sin importar mayúsculas, tildes, espacios ni signos.
+create or replace function public.adventure_normalize(t text)
+returns text
+language sql
+immutable
+set search_path = ''
+as $$
+  select regexp_replace(
+    translate(lower(coalesce(t, '')),
+              'áàäâéèëêíìïîóòöôúùüûñç',
+              'aaaaeeeeiiiioooouuuunc'),
+    '[^a-z0-9]', '', 'g');
+$$;
+
+-- ¿Ya completó todas las estaciones anteriores a esta posición?
+create or replace function public.adventure_unlocked(p_position integer)
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select not exists (
+    select 1 from public.adventure_stations
+    where "position" < p_position and completed_at is null
+  );
+$$;
+revoke all on function public.adventure_unlocked(integer) from public;
+
+-- ¿Este texto es el código de alguna estación? (para permitir subir la foto)
+create or replace function public.is_station_token(t text)
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select exists (select 1 from public.adventure_stations where token = t);
+$$;
+revoke all on function public.is_station_token(text) from public;
+grant execute on function public.is_station_token(text) to anon, authenticated;
+
+-- Mapa: posición y estado de cada estación. Las bloqueadas no muestran título.
+create or replace function public.adventure_map()
+returns jsonb
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select coalesce(jsonb_agg(jsonb_build_object(
+    'position', s."position",
+    'status', case
+      when s.completed_at is not null then 'completed'
+      when public.adventure_unlocked(s."position") then 'open'
+      else 'locked' end,
+    'title', case
+      when s.completed_at is not null or public.adventure_unlocked(s."position") then s.title
+      else '???' end
+  ) order by s."position"), '[]'::jsonb)
+  from public.adventure_stations s;
+$$;
+
+-- Abre una estación con el código de su QR. Si ya fue completada, entrega
+-- también el código de la siguiente (para volver a mostrar su QR).
+create or replace function public.adventure_open(p_token text)
+returns jsonb
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $$
+declare
+  s public.adventure_stations;
+  nxt public.adventure_stations;
+  total integer;
+begin
+  select * into s from public.adventure_stations where token = p_token;
+  if not found then return jsonb_build_object('error', 'not_found'); end if;
+  if not public.adventure_unlocked(s."position") then
+    return jsonb_build_object('error', 'locked');
+  end if;
+
+  select count(*) into total from public.adventure_stations;
+  select * into nxt from public.adventure_stations
+    where "position" > s."position" order by "position" limit 1;
+
+  return jsonb_build_object(
+    'position', s."position",
+    'title', s.title,
+    'story', s.story,
+    'riddle', s.riddle,
+    'hint', s.hint,
+    'evidence_prompt', s.evidence_prompt,
+    'completed', s.completed_at is not null,
+    'success_message', case when s.completed_at is not null then s.success_message end,
+    'next_token', case when s.completed_at is not null then nxt.token end,
+    'is_last', nxt.id is null,
+    'total', total
+  );
+end;
+$$;
+
+-- Envía la respuesta (y, cuando ya es correcta, la foto de evidencia).
+--   · Sin foto: solo comprueba la respuesta ("need_evidence" = es correcta).
+--   · Con foto: si la respuesta es correcta y la foto existe, completa la
+--     estación y entrega el código de la siguiente.
+create or replace function public.adventure_submit(p_token text, p_answer text, p_evidence text default null)
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  s public.adventure_stations;
+  nxt public.adventure_stations;
+  answer_ok boolean;
+begin
+  select * into s from public.adventure_stations where token = p_token for update;
+  if not found then return jsonb_build_object('error', 'not_found'); end if;
+  if not public.adventure_unlocked(s."position") then
+    return jsonb_build_object('error', 'locked');
+  end if;
+
+  select * into nxt from public.adventure_stations
+    where "position" > s."position" order by "position" limit 1;
+
+  -- Ya completada: no se vuelve a pedir nada, solo se repite el resultado.
+  if s.completed_at is not null then
+    return jsonb_build_object('ok', true, 'already', true,
+      'success_message', s.success_message,
+      'next_token', nxt.token, 'is_last', nxt.id is null);
+  end if;
+
+  select exists (
+    select 1 from unnest(s.answers) as a(x)
+    where public.adventure_normalize(a.x) <> ''
+      and public.adventure_normalize(a.x) = public.adventure_normalize(p_answer)
+  ) into answer_ok;
+  if not answer_ok then
+    return jsonb_build_object('ok', false, 'error', 'wrong_answer');
+  end if;
+
+  if p_evidence is null or p_evidence = '' then
+    return jsonb_build_object('ok', false, 'error', 'need_evidence');
+  end if;
+  -- La foto debe existir y haberse subido con el código de ESTA estación.
+  if left(p_evidence, length(s.token) + 1) <> s.token || '/'
+     or not exists (
+       select 1 from storage.objects
+       where bucket_id = 'evidencias' and name = p_evidence
+     ) then
+    return jsonb_build_object('ok', false, 'error', 'no_evidence');
+  end if;
+
+  update public.adventure_stations
+     set completed_at = now(), evidence_path = p_evidence
+   where id = s.id;
+
+  return jsonb_build_object('ok', true, 'already', false,
+    'success_message', s.success_message,
+    'next_token', nxt.token, 'is_last', nxt.id is null);
+end;
+$$;
+
+revoke all on function public.adventure_map() from public;
+revoke all on function public.adventure_open(text) from public;
+revoke all on function public.adventure_submit(text, text, text) from public;
+grant execute on function public.adventure_map() to anon, authenticated;
+grant execute on function public.adventure_open(text) to anon, authenticated;
+grant execute on function public.adventure_submit(text, text, text) to anon, authenticated;
+
+-- Bucket PRIVADO de evidencias (las fotos de la aventura no son públicas).
+-- Solo se puede subir con el código de una estación, dentro de su carpeta;
+-- solo el administrador puede verlas y borrarlas.
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('evidencias', 'evidencias', false, 10485760,
+        array['image/jpeg', 'image/png', 'image/webp'])
+on conflict (id) do update
+  set public             = excluded.public,
+      file_size_limit    = excluded.file_size_limit,
+      allowed_mime_types = excluded.allowed_mime_types;
+
+drop policy if exists "evidencias_insert_station" on storage.objects;
+create policy "evidencias_insert_station"
+  on storage.objects for insert
+  to anon, authenticated
+  with check (
+    bucket_id = 'evidencias'
+    and public.is_station_token((storage.foldername(name))[1])
+  );
+
+drop policy if exists "evidencias_select_admin" on storage.objects;
+create policy "evidencias_select_admin"
+  on storage.objects for select
+  to authenticated
+  using (bucket_id = 'evidencias' and public.is_admin());
+
+drop policy if exists "evidencias_delete_admin" on storage.objects;
+create policy "evidencias_delete_admin"
+  on storage.objects for delete
+  to authenticated
+  using (bucket_id = 'evidencias' and public.is_admin());
+
+-- 4 estaciones de EJEMPLO (solo si la tabla está vacía). Cambia los acertijos,
+-- las respuestas y los textos desde el panel: Administración → Aventura.
+insert into public.adventure_stations
+  ("position", title, story, riddle, hint, answers, evidence_prompt, success_message)
+select * from (values
+  (1, 'La primera estación',
+      'Bienvenida, princesa. Tu aventura empieza aquí: cada estación guarda un acertijo y una sorpresa.',
+      'EJEMPLO (cámbialo en el panel): Tengo manos pero no puedo aplaudir. ¿Qué soy?',
+      'Marca las horas.', array['reloj'],
+      'Toma una foto con un reloj.',
+      '¡Muy bien! La siguiente estación te espera.'),
+  (2, 'La segunda estación',
+      'El camino sigue. Quien llega hasta aquí ya demostró que es muy lista.',
+      'EJEMPLO (cámbialo en el panel): Cuanto más quitas, más grande me hago. ¿Qué soy?',
+      'Se cava en la tierra.', array['agujero', 'un agujero', 'hoyo'],
+      'Toma una foto de lo que encuentres en ese lugar.',
+      '¡Increíble! Falta poco.'),
+  (3, 'La tercera estación',
+      'Casi llegas al final de la aventura.',
+      'EJEMPLO (cámbialo en el panel): Siempre te sigo pero nunca me alcanzas. ¿Qué soy?',
+      'Aparece cuando hay luz.', array['sombra', 'la sombra', 'mi sombra'],
+      'Toma una foto de tu sombra.',
+      '¡Lo lograste otra vez! Solo queda una estación.'),
+  (4, 'La última estación',
+      'Aquí termina el camino… y empieza la sorpresa.',
+      'EJEMPLO (cámbialo en el panel): Hablo sin boca y escucho sin oídos. ¿Qué soy?',
+      'Lo oyes en las montañas.', array['eco', 'el eco'],
+      'Toma una foto en el lugar donde estás.',
+      '¡Completaste la aventura! Te espera tu sorpresa 💗')
+) as v("position", title, story, riddle, hint, answers, evidence_prompt, success_message)
+where not exists (select 1 from public.adventure_stations);
+
+
+-- ---------- PASO 6 · Tu usuario como administrador ----------
 -- Hazlo DESPUÉS de crear el usuario en Authentication → Users.
 -- Cambia el correo por el tuyo (el mismo con el que creaste el usuario).
 -- Si ya lo hiciste antes, no hace falta repetirlo: no duplica nada.

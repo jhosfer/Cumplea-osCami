@@ -1,0 +1,33 @@
+/* Aventura: mapa pixel-art y panel de la estación */
+.adv-page { background: #6fcf4f; background-image: linear-gradient(180deg, #8be062, #58b83c); }
+.adv-header { text-align: center; padding: 18px 12px 4px; }
+.adv-title { font-family: 'Press Start 2P', var(--font-display), monospace; font-size: clamp(.8rem, 3.6vw, 1.15rem); line-height: 1.6; color: #fff; text-shadow: 2px 2px 0 #3a1d3f; margin: 0; }
+.adv-progress { font-family: 'Press Start 2P', monospace; font-size: .62rem; color: #3a1d3f; margin: 8px 0 0; }
+.adv-main { max-width: 560px; margin: 0 auto; padding: 8px 12px 40px; }
+
+.adv-map-wrap { text-align: center; }
+.adv-map { position: relative; width: min(100%, 420px); aspect-ratio: 160 / 240; margin: 8px auto; border: 4px solid #3a1d3f; border-radius: 6px; overflow: hidden; box-shadow: 0 8px 0 #3a1d3f40; background: #6fcf4f; }
+.adv-canvas, .adv-princess { image-rendering: pixelated; }
+.adv-canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.adv-princess { position: absolute; width: 10%; height: auto; aspect-ratio: 16 / 22; transform: translate(-50%, -88%); pointer-events: none; z-index: 3; }
+.adv-nodes { position: absolute; inset: 0; z-index: 2; }
+.adv-node { position: absolute; width: 11%; aspect-ratio: 1; transform: translate(-50%, -50%); border-radius: 50%; border: 3px solid #3a1d3f; font-family: 'Press Start 2P', monospace; font-size: clamp(.6rem, 3vw, .9rem); color: #3a1d3f; cursor: pointer; padding: 0; display: grid; place-items: center; }
+.adv-node.open { background: #ffd23f; animation: advPulse 1.3s ease-in-out infinite; }
+.adv-node.completed { background: #ff6fae; color: #fff; }
+.adv-node.locked { background: #b8b0c0; color: #6e6478; cursor: not-allowed; }
+.adv-node:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+@keyframes advPulse { 50% { transform: translate(-50%, -50%) scale(1.15); } }
+.adv-hint, .adv-small { font-size: .92rem; color: var(--ink); }
+.adv-hint { color: #fff; text-shadow: 1px 1px 0 #3a1d3f; font-weight: 700; }
+
+.adv-panel { margin-top: 14px; }
+.adv-step { font-family: 'Press Start 2P', monospace; font-size: .62rem; color: var(--pink-title); margin: 0 0 6px; }
+.adv-story { white-space: pre-line; }
+.adv-riddle { font-weight: 800; font-size: 1.12rem; background: #fff3c9; border-radius: 12px; padding: 12px 14px; white-space: pre-line; margin: 0; }
+.adv-done { text-align: center; }
+.adv-success { font-weight: 800; font-size: 1.1rem; white-space: pre-line; }
+.adv-qr { width: min(260px, 70vw); height: auto; border: 3px solid #3a1d3f; border-radius: 8px; background: #fff; }
+.adv-finale { font-family: 'Press Start 2P', monospace; font-size: .8rem; line-height: 1.8; color: var(--pink-title); }
+
+@media (prefers-reduced-motion: reduce) { .adv-node.open { animation: none; } }
+.adv-page [hidden] { display: none !important; }

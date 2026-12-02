@@ -1,16 +1,16 @@
-// Códigos QR de las tarjetas. Cada tarjeta tiene su propio link
-// (index.html?c=<id>) y su QR abre solo esa tarjeta.
+// Códigos QR de las estaciones de la aventura. Cada estación tiene su propio
+// código secreto y su QR abre aventura.html?e=<código>.
 // Usa el codificador de js/vendor/qrcode.js (sin internet).
 (function () {
   const { QRCode, QRErrorCorrectLevel } = window.QRCodeLib;
 
-  // Link que abre una sola tarjeta. Se calcula desde la dirección actual, así
-  // funciona igual en localhost y en GitHub Pages.
-  function cardLink(id) {
-    const url = new URL('index.html', window.location.href);
+  // Link de una estación. Se calcula desde la dirección actual, así funciona
+  // igual en localhost y en GitHub Pages.
+  function stationLink(token) {
+    const url = new URL('aventura.html', window.location.href);
     url.search = '';
     url.hash = '';
-    url.searchParams.set('c', id);
+    url.searchParams.set('e', token);
     return url.toString();
   }
 
@@ -74,10 +74,10 @@
   }
 
   function slug(text) {
-    return (text || 'tarjeta')
+    return (text || 'estacion')
       .normalize('NFD').replace(/[̀-ͯ]/g, '')
       .toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '')
-      .slice(0, 40) || 'tarjeta';
+      .slice(0, 40) || 'estacion';
   }
 
   // Descarga el contenido del canvas como PNG.
@@ -95,5 +95,5 @@
     }, 'image/png');
   }
 
-  window.QR = { cardLink, render, downloadPng };
+  window.QR = { stationLink, render, downloadPng };
 })();

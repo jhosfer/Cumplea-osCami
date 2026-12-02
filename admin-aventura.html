@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Administración · Aventura</title>
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: https://*.supabase.co; connect-src https://*.supabase.co; base-uri 'none'; form-action 'none'">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Nunito:wght@400;700;800&display=swap">
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body class="admin-page">
+  <header class="admin-header">
+    <h1>🗺️ Aventura</h1>
+    <a href="admin.html">← Volver a las tarjetas</a>
+  </header>
+
+  <main class="admin-main">
+    <p id="configNotice" class="notice" hidden></p>
+
+    <section id="loginSection" class="panel" aria-labelledby="loginHeading">
+      <h2 id="loginHeading">Iniciar sesión</h2>
+      <p id="demoHint" class="notice" hidden>Modo demostración: solo pulsa <strong>Entrar</strong> (<code>demo@mural.com</code> · <code>demo1234</code>). Nada se guarda.</p>
+      <form id="loginForm" class="stack">
+        <label>Correo <input id="email" type="email" autocomplete="username" required></label>
+        <label>Contraseña <input id="password" type="password" autocomplete="current-password" required></label>
+        <button id="loginBtn" class="btn" type="submit">Entrar</button>
+      </form>
+    </section>
+
+    <section id="deniedSection" class="panel" hidden>
+      <h2>Sin permisos</h2>
+      <p>Tu usuario no está en la lista de administradores.</p>
+      <button id="deniedLogout" class="btn secondary" type="button">Cerrar sesión</button>
+    </section>
+
+    <section id="adminSection" hidden aria-labelledby="listHeading">
+      <div class="admin-toolbar">
+        <h2 id="listHeading">Estaciones</h2>
+        <div class="admin-toolbar-actions">
+          <button id="addStation" class="btn add" type="button">＋ Agregar estación</button>
+          <button id="resetAll" class="btn danger" type="button">↺ Reiniciar toda la aventura</button>
+          <button id="logoutBtn" class="btn secondary" type="button">Cerrar sesión</button>
+        </div>
+      </div>
+      <p class="field-help">El <strong>QR de la estación 1</strong> es el único que entregas tú. Los de las demás aparecen en su pantalla cuando completa la anterior (también puedes verlos aquí). Las respuestas nunca se publican: solo viven en la base de datos.</p>
+      <p id="placeholderWarn" class="notice" hidden>⚠️ Todavía hay acertijos de EJEMPLO. Edítalos antes de entregar el QR.</p>
+      <ol id="stationList" class="admin-list"></ol>
+    </section>
+
+    <p id="status" role="status" aria-live="polite"></p>
+  </main>
+
+  <dialog id="stDialog" aria-labelledby="dlgTitle">
+    <form id="stForm" class="stack" method="dialog">
+      <h3 id="dlgTitle">Estación</h3>
+      <label>Título <input id="fTitle" maxlength="80" required></label>
+      <label>Historia (se muestra al abrir)
+        <textarea id="fStory" maxlength="600" rows="3"></textarea>
+      </label>
+      <label>Acertijo <textarea id="fRiddle" maxlength="600" rows="3" required></textarea></label>
+      <label>Respuestas válidas (una por línea)
+        <textarea id="fAnswers" maxlength="300" rows="3" required></textarea>
+        <span class="field-help">No importan mayúsculas, tildes ni signos: "Reloj", "¡reloj!" y "RELOJ" valen igual.</span>
+      </label>
+      <label>Pista (opcional) <input id="fHint" maxlength="200"></label>
+      <label>¿Qué foto debe subir? <input id="fEvidence" maxlength="200" placeholder="Ej. Una foto con tu cosa favorita"></label>
+      <label>Mensaje al completar <textarea id="fSuccess" maxlength="400" rows="2"></textarea></label>
+      <div class="dialog-actions">
+        <button type="button" class="btn secondary" id="stCancel">Cancelar</button>
+        <button type="submit" class="btn" id="stSave">Guardar</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="qrDialog" aria-labelledby="qrTitle">
+    <div class="stack qr-box">
+      <h3 id="qrTitle">Código QR</h3>
+      <canvas id="qrCanvas" class="qr-canvas" role="img" aria-label="Código QR de la estación"></canvas>
+      <label>Link de la estación <input id="qrLink" readonly></label>
+      <div class="qr-actions">
+        <button id="qrDownload" class="btn small" type="button">⬇ Descargar PNG</button>
+        <button id="qrCopy" class="btn secondary small" type="button">Copiar link</button>
+        <a id="qrOpen" class="btn secondary small" target="_blank" rel="noopener" href="aventura.html">Probar link</a>
+      </div>
+      <p class="field-help">Imprímelo o envíalo. Quien tenga este QR puede abrir la estación (si ya desbloqueó las anteriores).</p>
+      <p id="qrStatus" class="field-help" role="status" aria-live="polite"></p>
+      <div class="dialog-actions"><button id="qrClose" class="btn secondary" type="button">Cerrar</button></div>
+    </div>
+  </dialog>
+
+  <dialog id="photoDialog" aria-label="Foto de evidencia">
+    <div class="stack qr-box">
+      <h3 id="photoTitle">Evidencia</h3>
+      <img id="photoImg" alt="Foto de evidencia" class="evidence-img">
+      <div class="dialog-actions"><button id="photoClose" class="btn secondary" type="button">Cerrar</button></div>
+    </div>
+  </dialog>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="js/config.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/vendor/qrcode.js"></script>
+  <script src="js/qr.js"></script>
+  <script src="js/admin-aventura.js"></script>
+</body>
+</html>

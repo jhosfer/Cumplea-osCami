@@ -1,0 +1,233 @@
+// Panel de la aventura: ver las estaciones, sus QR y sus fotos de evidencia;
+// crear, editar, borrar y reiniciar estaciones.
+(function () {
+  const $ = (s) => document.querySelector(s);
+  const statusEl = $('#status');
+  const sections = { login: $('#loginSection'), denied: $('#deniedSection'), admin: $('#adminSection') };
+  const listEl = $('#stationList');
+  const dialog = $('#stDialog');
+  const form = $('#stForm');
+  const qrDialog = $('#qrDialog');
+  const qrCanvas = $('#qrCanvas');
+  const qrLink = $('#qrLink');
+  const qrStatus = $('#qrStatus');
+
+  let stations = [];
+  let editing = null;
+  let qrStation = null;
+  let busy = false;
+  let lastUid;
+
+  function el(tag, className, text) {
+    const n = document.createElement(tag);
+    if (className) n.className = className;
+    if (text !== undefined) n.textContent = text;
+    return n;
+  }
+  function say(m, kind) { statusEl.textContent = m; statusEl.dataset.kind = kind || ''; }
+  function show(which) { Object.entries(sections).forEach(([k, n]) => { n.hidden = k !== which; }); }
+  function friendlyError(err) {
+    const t = (err && (err.message || err.error_description)) || String(err);
+    if ((err && err.code === '42501') || /row-level security|permission denied/i.test(t)) return 'no tienes permisos (¿tu usuario está en "admins"?).';
+    if ((err && err.code === '42P01') || /adventure_stations/i.test(t)) return 'falta ejecutar el PASO 5 de schema.sql en Supabase.';
+    return t;
+  }
+
+  const isPlaceholder = (st) => /^\s*EJEMPLO/i.test(st.riddle || '');
+  const answersOf = (st) => (st.answers || []).join(', ');
+
+  function render() {
+    listEl.replaceChildren();
+    $('#placeholderWarn').hidden = !stations.some(isPlaceholder);
+    if (!stations.length) { listEl.append(el('li', 'admin-empty', 'Todavía no hay estaciones. Agrega la primera.')); return; }
+    stations.forEach((st) => {
+      const item = el('li', `admin-item${st.completed_at ? ' is-done' : ''}`);
+      const info = el('div', 'admin-item-info');
+      info.append(el('span', 'admin-item-name', `${st.position}. ${st.title}`));
+      info.append(el('span', 'admin-item-msg', `Acertijo: ${st.riddle}`));
+      info.append(el('span', 'admin-item-video', `Respuestas: ${answersOf(st)}`));
+      info.append(el('span', 'admin-item-video', st.completed_at
+        ? `✅ Completada ${new Date(st.completed_at).toLocaleString('es-CO')}`
+        : '⏳ Sin completar'));
+      if (isPlaceholder(st)) info.append(el('span', 'admin-item-video', '⚠️ Acertijo de ejemplo: edítalo'));
+      const actions = el('div', 'admin-item-actions');
+      const mk = (label, aria, fn, extra) => {
+        const b = el('button', `btn small ${extra || ''}`.trim(), label);
+        b.type = 'button';
+        b.setAttribute('aria-label', `${aria}: ${st.title}`);
+        b.disabled = busy;
+        b.addEventListener('click', fn);
+        return b;
+      };
+      actions.append(mk('QR', 'Ver QR de', () => openQr(st), 'info'));
+      if (st.evidence_path) actions.append(mk('Foto', 'Ver foto de', () => openPhoto(st), 'secondary'));
+      actions.append(mk('Editar', 'Editar', () => openDialog(st)));
+      if (st.completed_at) actions.append(mk('Reiniciar', 'Reiniciar', () => reset([st], `¿Reiniciar la estación ${st.position}? Se borra su foto.`), 'secondary'));
+      actions.append(mk('Nuevo código', 'Cambiar el código de', () => newToken(st), 'secondary'));
+      actions.append(mk('Eliminar', 'Eliminar', () => remove(st), 'danger'));
+      item.append(info, actions);
+      listEl.append(item);
+    });
+  }
+
+  async function refresh() {
+    const { data, error } = await Api.listStations();
+    if (error) { say(`No se pudo cargar: ${friendlyError(error)}`, 'error'); return; }
+    stations = data;
+    render();
+  }
+
+  async function run(fn) {
+    if (busy) return;
+    busy = true; render();
+    try { await fn(); } finally { busy = false; render(); }
+  }
+
+  // ---------- QR ----------
+  function openQr(st) {
+    qrStation = st;
+    const link = QR.stationLink(st.token);
+    $('#qrTitle').textContent = `QR · Estación ${st.position}`;
+    QR.render(qrCanvas, link, { size: 360, caption: `Estación ${st.position}` });
+    qrLink.value = link;
+    $('#qrOpen').href = link;
+    qrStatus.textContent = '';
+    qrDialog.showModal();
+  }
+  async function copyQr() {
+    try { await navigator.clipboard.writeText(qrLink.value); qrStatus.textContent = 'Link copiado ✔'; }
+    catch (e) { qrLink.select(); qrStatus.textContent = 'Quedó seleccionado: cópialo con Ctrl+C.'; }
+  }
+
+  async function openPhoto(st) {
+    const { url, error } = await Api.evidenceUrl(st.evidence_path);
+    if (error || !url) { say(`No se pudo abrir la foto: ${friendlyError(error || 'sin enlace')}`, 'error'); return; }
+    $('#photoTitle').textContent = `Evidencia · Estación ${st.position}`;
+    $('#photoImg').src = url;
+    $('#photoDialog').showModal();
+  }
+
+  // ---------- Crear / editar ----------
+  function openDialog(st) {
+    editing = st || null;
+    form.reset();
+    $('#dlgTitle').textContent = st ? `Editar estación ${st.position}` : 'Nueva estación';
+    $('#fTitle').value = st ? st.title || '' : '';
+    $('#fStory').value = st ? st.story || '' : '';
+    $('#fRiddle').value = st ? st.riddle || '' : '';
+    $('#fAnswers').value = st ? (st.answers || []).join('\n') : '';
+    $('#fHint').value = st ? st.hint || '' : '';
+    $('#fEvidence').value = st ? st.evidence_prompt || '' : '';
+    $('#fSuccess').value = st ? st.success_message || '' : '';
+    dialog.showModal();
+    $('#fTitle').focus();
+  }
+
+  async function onSave(ev) {
+    ev.preventDefault();
+    const answers = $('#fAnswers').value.split('\n').map((a) => a.trim()).filter(Boolean);
+    const payload = {
+      title: $('#fTitle').value.trim(), story: $('#fStory').value.trim(), riddle: $('#fRiddle').value.trim(),
+      hint: $('#fHint').value.trim(), answers, evidence_prompt: $('#fEvidence').value.trim() || 'Sube una foto como evidencia.',
+      success_message: $('#fSuccess').value.trim() || '¡Muy bien! Estación completada.'
+    };
+    if (!payload.title || !payload.riddle) { say('Falta el título o el acertijo.', 'error'); return; }
+    if (!answers.length) { say('Escribe al menos una respuesta válida.', 'error'); return; }
+    dialog.close();
+    await run(async () => {
+      const { error } = await Api.saveStation(editing ? editing.id : null, payload);
+      if (error) { say(`No se guardó: ${friendlyError(error)}`, 'error'); return; }
+      say('Estación guardada 💗', 'ok');
+      await refresh();
+    });
+  }
+
+  async function remove(st) {
+    if (!window.confirm(`¿Eliminar la estación ${st.position} "${st.title}"? No se puede deshacer.`)) return;
+    await run(async () => {
+      const { error, storageError } = await Api.deleteStation(st);
+      if (error) { say(`No se eliminó: ${friendlyError(error)}`, 'error'); return; }
+      say(storageError ? 'Estación eliminada (su foto no se pudo borrar; bórrala en Supabase > Storage).' : 'Estación eliminada.', storageError ? 'error' : 'ok');
+      await refresh();
+    });
+  }
+
+  async function newToken(st) {
+    if (!window.confirm(`¿Cambiar el código de la estación ${st.position}? El QR anterior dejará de funcionar.`)) return;
+    await run(async () => {
+      const { error } = await Api.regenerateToken(st);
+      if (error) { say(`No se cambió: ${friendlyError(error)}`, 'error'); return; }
+      say('Código cambiado. Descarga el QR nuevo.', 'ok');
+      await refresh();
+    });
+  }
+
+  async function reset(list, question) {
+    if (!list.length || !window.confirm(question)) return;
+    await run(async () => {
+      const { error, storageError } = await Api.resetStations(list);
+      if (error) { say(`No se reinició: ${friendlyError(error)}`, 'error'); return; }
+      say(storageError ? 'Reiniciado, pero alguna foto no se pudo borrar.' : 'Reiniciado ✔', storageError ? 'error' : 'ok');
+      await refresh();
+    });
+  }
+
+  // ---------- Sesión ----------
+  async function handleSession(session) {
+    const uid = session ? session.user.id : null;
+    if (uid === lastUid) return;
+    lastUid = uid;
+    if (!session) { show('login'); return; }
+    if (!(await Api.checkAdmin(session))) { show('denied'); return; }
+    show('admin'); say(''); await refresh();
+  }
+  async function onLogin(ev) {
+    ev.preventDefault();
+    const b = $('#loginBtn'); b.disabled = true; say('Iniciando sesión…');
+    const { error } = await Api.signIn($('#email').value.trim(), $('#password').value);
+    b.disabled = false;
+    if (error) { say('Inicio de sesión fallido. Revisa tu correo y contraseña.', 'error'); return; }
+    $('#password').value = ''; say('');
+  }
+  async function onLogout() { await Api.signOut(); say('Sesión cerrada.', 'ok'); }
+
+  function wire() {
+    $('#addStation').addEventListener('click', () => openDialog(null));
+    $('#resetAll').addEventListener('click', () => reset(stations.filter((s) => s.completed_at), '¿Reiniciar TODA la aventura? Se borran todas las fotos de evidencia.'));
+    $('#stCancel').addEventListener('click', () => dialog.close());
+    form.addEventListener('submit', onSave);
+    $('#qrClose').addEventListener('click', () => qrDialog.close());
+    $('#qrDownload').addEventListener('click', () => QR.downloadPng(qrCanvas, qrStation ? `estacion-${qrStation.position}` : 'estacion'));
+    $('#qrCopy').addEventListener('click', copyQr);
+    $('#photoClose').addEventListener('click', () => $('#photoDialog').close());
+  }
+
+  function init() {
+    wire();
+    if (Api.state === 'demo') {
+      const E = 'demo@mural.com', P = 'demo1234';
+      $('#demoHint').hidden = false;
+      $('#email').value = E; $('#password').value = P;
+      $('#loginForm').addEventListener('submit', (ev) => {
+        ev.preventDefault();
+        if ($('#email').value.trim() === E && $('#password').value === P) { show('admin'); say(''); refresh(); }
+        else say(`Datos incorrectos. En la demostración usa ${E} / ${P}.`, 'error');
+      });
+      $('#logoutBtn').addEventListener('click', () => { show('login'); say('Sesión cerrada.', 'ok'); });
+      show('login');
+      return;
+    }
+    if (Api.state === 'lib-error') {
+      $('#configNotice').hidden = false;
+      $('#configNotice').textContent = 'No se pudo cargar la librería de Supabase. Revisa tu conexión a internet.';
+      Object.values(sections).forEach((n) => { n.hidden = true; });
+      return;
+    }
+    $('#loginForm').addEventListener('submit', onLogin);
+    $('#logoutBtn').addEventListener('click', onLogout);
+    $('#deniedLogout').addEventListener('click', onLogout);
+    Api.onAuthChange((ev, session) => handleSession(session));
+    Api.getSession().then(handleSession);
+  }
+  init();
+})();

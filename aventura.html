@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>La aventura de la princesa 👑</title>
+  <meta name="theme-color" content="#6fcf4f">
+
+  <!-- Solo se permite cargar lo que la página usa (blob: = reducir la foto antes de enviarla). -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src https://*.supabase.co; base-uri 'none'; form-action 'none'">
+
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Nunito:wght@400;700;800&family=Press+Start+2P&display=swap">
+  <link rel="stylesheet" href="css/styles.css">
+  <link rel="stylesheet" href="css/aventura.css">
+</head>
+<body class="adv-page">
+  <header class="adv-header">
+    <h1 class="adv-title">La aventura de la princesa</h1>
+    <p id="advProgress" class="adv-progress" aria-live="polite"></p>
+  </header>
+
+  <main class="adv-main">
+    <p id="demoNotice" class="notice" hidden>Modo demostración: nada se guarda de verdad. Códigos de prueba: demo-estacion-1 … demo-estacion-4.</p>
+    <p id="libNotice" class="notice" hidden>No se pudo conectar con la base de datos. Revisa tu internet e inténtalo de nuevo.</p>
+    <p id="advMessage" class="notice" hidden role="status"></p>
+
+    <div class="adv-map-wrap">
+      <div id="advMap" class="adv-map">
+        <canvas id="advCanvas" class="adv-canvas" aria-hidden="true"></canvas>
+        <canvas id="advPrincess" class="adv-princess" aria-hidden="true"></canvas>
+        <div id="advNodes" class="adv-nodes"></div>
+      </div>
+      <p class="adv-hint">Cada estación se abre escaneando su código QR.</p>
+    </div>
+
+    <section id="advStation" class="panel adv-panel" hidden aria-labelledby="stTitle">
+      <p id="stNumber" class="adv-step"></p>
+      <h2 id="stTitle"></h2>
+      <p id="stStory" class="adv-story"></p>
+
+      <form id="stForm" class="stack" novalidate>
+        <p id="stRiddle" class="adv-riddle"></p>
+        <p id="stHint" class="adv-small" hidden></p>
+        <label>Tu respuesta
+          <input id="stAnswer" maxlength="80" autocomplete="off" autocapitalize="none" required>
+        </label>
+        <label>
+          <span id="stEvidenceLabel">Foto de evidencia</span>
+          <input id="stPhoto" type="file" accept="image/*" required>
+        </label>
+        <p id="stFormError" class="form-error" role="alert" hidden></p>
+        <button id="stSend" class="btn" type="submit">Enviar respuesta</button>
+      </form>
+
+      <div id="stDone" class="adv-done" hidden>
+        <p id="stSuccess" class="adv-success"></p>
+        <div id="stNext" hidden>
+          <p class="adv-small">Este es el código QR de la siguiente estación:</p>
+          <canvas id="stQr" class="adv-qr" aria-label="Código QR de la siguiente estación"></canvas>
+          <p><a id="stNextLink" class="btn secondary" href="#">Abrir la siguiente estación</a></p>
+        </div>
+        <p id="stFinale" class="adv-finale" hidden>👑 ¡Llegaste al castillo! 👑</p>
+      </div>
+    </section>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="js/config.js"></script>
+  <script src="js/vendor/qrcode.js"></script>
+  <script src="js/qr.js"></script>
+  <script src="js/confetti.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/aventura-mapa.js"></script>
+  <script src="js/aventura.js"></script>
+</body>
+</html>

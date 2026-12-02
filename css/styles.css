@@ -464,3 +464,7 @@ footer p { margin: 0 0 14px; }
   object-fit: cover;
   background: #222;
 }
+
+/* Foto de evidencia en el panel de la aventura */
+.evidence-img { max-width: min(80vw, 420px); max-height: 60vh; border-radius: 12px; }
+.admin-item.is-done { border-color: #9bd8b8; background: #f3fcf7; }

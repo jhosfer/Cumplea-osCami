@@ -1,0 +1,235 @@
+// Página de la aventura: mapa, estación abierta con su QR y envío del acertijo.
+(function () {
+  const cfg = window.APP_CONFIG;
+  const $ = (s) => document.querySelector(s);
+  const MAX_SIDE = 1600;
+  const MAX_INPUT_BYTES = 40 * 1024 * 1024;
+
+  const token = (new URLSearchParams(window.location.search).get('e') || '').trim().slice(0, 100);
+  let L = null;            // distribución del mapa
+  let princess = null;
+  let mapData = [];
+  let current = null;      // estación abierta { token, position, ... }
+  let busy = false;
+
+  const form = $('#stForm');
+  const sendBtn = $('#stSend');
+
+  function note(text, kind) {
+    const el = $('#advMessage');
+    el.textContent = text || '';
+    el.hidden = !text;
+    el.dataset.kind = kind || '';
+  }
+  function formError(text) {
+    const el = $('#stFormError');
+    el.textContent = text || '';
+    el.hidden = !text;
+  }
+
+  // ---------- Foto ----------
+  async function decodeImage(file) {
+    if (window.createImageBitmap) {
+      try { return await createImageBitmap(file, { imageOrientation: 'from-image' }); } catch (e) { /* otra forma */ }
+      try { return await createImageBitmap(file); } catch (e) { /* otra forma */ }
+    }
+    const url = URL.createObjectURL(file);
+    try {
+      return await new Promise((resolve, reject) => {
+        const img = new Image();
+        img.onload = () => resolve(img);
+        img.onerror = reject;
+        img.src = url;
+      });
+    } finally { URL.revokeObjectURL(url); }
+  }
+
+  async function shrinkImage(file) {
+    const source = await decodeImage(file);
+    const w = source.naturalWidth || source.width;
+    const h = source.naturalHeight || source.height;
+    const scale = Math.min(1, MAX_SIDE / Math.max(w, h));
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.max(1, Math.round(w * scale));
+    canvas.height = Math.max(1, Math.round(h * scale));
+    const ctx = canvas.getContext('2d');
+    ctx.fillStyle = '#fff';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.drawImage(source, 0, 0, canvas.width, canvas.height);
+    if (source.close) source.close();
+    const blob = await new Promise((res) => canvas.toBlob(res, 'image/jpeg', 0.85));
+    if (!blob) throw new Error('IMAGEN_ILEGIBLE');
+    return new File([blob], 'foto.jpg', { type: 'image/jpeg' });
+  }
+
+  // ---------- Mapa ----------
+  function nodePoint(position) {
+    return position <= 0 ? L.start : L.nodes[position - 1];
+  }
+
+  function routeBetween(fromPos, toPos) {
+    const a = fromPos <= 0 ? 0 : L.nodes[fromPos - 1].routeIndex;
+    const b = L.nodes[toPos - 1].routeIndex;
+    return L.route.slice(a + 1, b + 1);
+  }
+
+  function lastCompleted() {
+    return mapData.reduce((m, s) => (s.status === 'completed' ? Math.max(m, s.position) : m), 0);
+  }
+
+  function renderNodes() {
+    const box = $('#advNodes');
+    box.replaceChildren();
+    mapData.forEach((s, i) => {
+      const pt = L.nodes[i];
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = `adv-node ${s.status}`;
+      b.textContent = s.status === 'completed' ? '★' : String(s.position);
+      b.style.left = `${(pt.x / window.AdvMap.W) * 100}%`;
+      b.style.top = `${(pt.y / window.AdvMap.H) * 100}%`;
+      const label = s.status === 'locked' ? 'bloqueada' : s.title;
+      b.setAttribute('aria-label', `Estación ${s.position}: ${label}`);
+      b.addEventListener('click', () => {
+        if (s.status === 'locked') note('Esta estación está bloqueada. Primero completa la anterior. 🔒');
+        else if (current && current.position === s.position) $('#advStation').scrollIntoView({ behavior: 'smooth' });
+        else if (s.status === 'completed') note('Ya completaste esta estación. ✨');
+        else note('Escanea el código QR de esta estación para abrirla. 📷');
+      });
+      box.append(b);
+    });
+    const done = mapData.filter((s) => s.status === 'completed').length;
+    $('#advProgress').textContent = `${done} / ${mapData.length} estaciones`;
+  }
+
+  async function loadMap() {
+    const { data, error } = await window.Api.adventureMap();
+    if (error) { note('No se pudo cargar el mapa. Inténtalo de nuevo en un momento.', 'error'); return false; }
+    mapData = (data || []).slice().sort((a, b) => a.position - b.position);
+    if (!mapData.length) { note('La aventura todavía no tiene estaciones.'); return false; }
+    return true;
+  }
+
+  // ---------- Estación ----------
+  function showDone(res) {
+    form.hidden = true;
+    $('#stDone').hidden = false;
+    $('#stSuccess').textContent = res.success_message || '¡Estación completada!';
+    const next = $('#stNext');
+    const fin = $('#stFinale');
+    next.hidden = true;
+    fin.hidden = true;
+    if (res.next_token) {
+      const link = window.QR.stationLink(res.next_token);
+      window.QR.render($('#stQr'), link, { size: 320 });
+      $('#stNextLink').href = link;
+      next.hidden = false;
+    } else if (res.is_last) {
+      fin.hidden = false;
+    }
+  }
+
+  function showStation(data) {
+    current = { token, ...data };
+    $('#advStation').hidden = false;
+    $('#stNumber').textContent = `Estación ${data.position} de ${data.total || mapData.length}`;
+    $('#stTitle').textContent = data.title || '';
+    $('#stStory').textContent = data.story || '';
+    $('#stRiddle').textContent = data.riddle || '';
+    const hint = $('#stHint');
+    hint.textContent = data.hint ? `Pista: ${data.hint}` : '';
+    hint.hidden = !data.hint;
+    $('#stEvidenceLabel').textContent = data.evidence_prompt || 'Foto de evidencia';
+    form.hidden = !!data.completed;
+    $('#stDone').hidden = true;
+    if (data.completed) showDone(data);
+    document.title = `${data.title || 'Estación'} · La aventura`;
+  }
+
+  async function openFromUrl() {
+    if (!token) return;
+    const { data, error } = await window.Api.adventureOpen(token);
+    if (error || !data) { note('No se pudo abrir la estación. Inténtalo de nuevo.', 'error'); return; }
+    if (data.error === 'not_found') { note('Este código QR no es válido. 🤔'); return; }
+    if (data.error === 'locked') { note('Todavía no puedes abrir esta estación: primero completa la anterior. 🔒'); return; }
+    showStation(data);
+    const pos = data.position;
+    const from = data.completed ? pos : pos - 1;
+    princess.place(nodePoint(from));
+    if (!data.completed) await princess.walk(routeBetween(pos - 1, pos));
+    $('#advStation').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  // ---------- Envío ----------
+  const REASONS = {
+    FOTO_ENORME: 'Esa foto es demasiado pesada. Prueba con otra.',
+    IMAGEN_ILEGIBLE: 'No pude leer esa foto. Prueba con otra.',
+    FORMATO: 'Sube una foto (JPG, PNG, WebP).'
+  };
+
+  async function onSubmit(ev) {
+    ev.preventDefault();
+    if (busy || !current) return;
+    formError('');
+    const answer = $('#stAnswer').value.trim();
+    const file = $('#stPhoto').files[0];
+    if (!answer) { formError('Escribe tu respuesta.'); return; }
+    if (!file) { formError('Falta la foto de evidencia.'); return; }
+    if (file.type && !file.type.startsWith('image/')) { formError(REASONS.FORMATO); return; }
+    if (file.size > MAX_INPUT_BYTES) { formError(REASONS.FOTO_ENORME); return; }
+
+    busy = true;
+    sendBtn.disabled = true;
+    sendBtn.textContent = 'Enviando…';
+    try {
+      const first = await window.Api.adventureSubmit(current.token, answer, null);
+      if (first.error || !first.data) throw new Error('RED');
+      const d1 = first.data;
+      if (d1.error === 'wrong_answer') { formError('Mmm, esa no es la respuesta. ¡Inténtalo otra vez! 🤔'); await princess.shake(); return; }
+      if (d1.error === 'locked' || d1.error === 'not_found') { formError('Esta estación ya no está disponible.'); return; }
+
+      let result = d1;
+      if (d1.error === 'need_evidence') {
+        let photo;
+        try { photo = await shrinkImage(file); } catch (e) { formError(REASONS.IMAGEN_ILEGIBLE); return; }
+        const up = await window.Api.adventureUpload(current.token, photo);
+        if (up.error) throw new Error('SUBIDA');
+        const second = await window.Api.adventureSubmit(current.token, answer, up.path);
+        if (second.error || !second.data) throw new Error('RED');
+        result = second.data;
+        if (!result.ok) { formError('No se pudo guardar la foto. Inténtalo otra vez.'); return; }
+      }
+
+      showDone(result);
+      await loadMap();
+      renderNodes();
+      if (!result.already && window.Confetti) {
+        const r = $('#stDone').getBoundingClientRect();
+        window.Confetti.burst(window.innerWidth / 2, Math.max(120, r.top + 40), 120);
+      }
+      $('#stDone').scrollIntoView({ behavior: 'smooth', block: 'center' });
+      princess.celebrate();
+    } catch (err) {
+      formError('Algo falló con la conexión. Revisa tu internet e inténtalo otra vez.');
+    } finally {
+      busy = false;
+      sendBtn.disabled = false;
+      sendBtn.textContent = 'Enviar respuesta';
+    }
+  }
+
+  // ---------- Inicio ----------
+  async function init() {
+    if (window.Api.state === 'demo') $('#demoNotice').hidden = false;
+    if (window.Api.state === 'lib-error') { $('#libNotice').hidden = false; return; }
+    if (!(await loadMap())) return;
+    L = window.AdvMap.draw($('#advCanvas'), mapData.length);
+    princess = window.AdvMap.createPrincess($('#advPrincess'));
+    princess.place(nodePoint(lastCompleted()));
+    renderNodes();
+    form.addEventListener('submit', onSubmit);
+    await openFromUrl();
+  }
+
+  init();
+})();

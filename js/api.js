@@ -202,6 +202,160 @@
     return { error };
   }
 
+  // ---------- Aventura (estaciones con QR) ----------
+  // La respuesta del acertijo se valida SIEMPRE dentro de la base de datos
+  // (funciones adventure_*): nunca viaja al navegador. Ver schema.sql.
+  const EVIDENCE_BUCKET = 'evidencias';
+
+  function normalizeAnswer(text) {
+    return String(text || '').toLowerCase().normalize('NFD')
+      .replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]/g, '');
+  }
+
+  // Estaciones de ejemplo para la demostración (misma lógica que el SQL).
+  const demoStations = state === 'demo' ? [
+    ['La primera estación', 'Bienvenida, princesa. Tu aventura empieza aquí.', 'EJEMPLO: Tengo manos pero no puedo aplaudir. ¿Qué soy?', 'Marca las horas.', ['reloj'], 'Toma una foto con un reloj.', '¡Muy bien! La siguiente estación te espera.'],
+    ['La segunda estación', 'El camino sigue.', 'EJEMPLO: Cuanto más quitas, más grande me hago. ¿Qué soy?', 'Se cava en la tierra.', ['agujero'], 'Toma una foto de lo que encuentres.', '¡Increíble! Falta poco.'],
+    ['La tercera estación', 'Casi llegas al final.', 'EJEMPLO: Siempre te sigo pero nunca me alcanzas. ¿Qué soy?', 'Aparece con la luz.', ['sombra'], 'Toma una foto de tu sombra.', '¡Solo queda una estación!'],
+    ['La última estación', 'Aquí empieza la sorpresa.', 'EJEMPLO: Hablo sin boca y escucho sin oídos. ¿Qué soy?', 'Lo oyes en las montañas.', ['eco'], 'Toma una foto donde estás.', '¡Completaste la aventura! 💗']
+  ].map(([title, story, riddle, hint, answers, evidence_prompt, success_message], i) => ({
+    id: `ds-${i + 1}`, position: i + 1, title, story, riddle, hint, answers, evidence_prompt, success_message,
+    token: `demo-estacion-${i + 1}`, completed_at: null, evidence_path: null, created_at: new Date(1700000000000 + i * 1000).toISOString()
+  })) : null;
+
+  const stationsSorted = () => demoStations.slice().sort((a, b) => a.position - b.position);
+  const demoUnlocked = (st) => demoStations.every((o) => o.position >= st.position || o.completed_at);
+  const demoNext = (st) => stationsSorted().find((o) => o.position > st.position) || null;
+
+  // Mapa: posición y estado de cada estación (las bloqueadas no muestran título).
+  async function adventureMap() {
+    if (demoStations) {
+      return { error: null, data: stationsSorted().map((st) => {
+        const open = demoUnlocked(st);
+        return { position: st.position, status: st.completed_at ? 'completed' : (open ? 'open' : 'locked'), title: (st.completed_at || open) ? st.title : '???' };
+      }) };
+    }
+    const { data, error } = await client.rpc('adventure_map');
+    return { data: data || [], error };
+  }
+
+  // Abre una estación con el código de su QR. data.error: 'not_found' | 'locked'.
+  async function adventureOpen(token) {
+    if (demoStations) {
+      const st = demoStations.find((o) => o.token === token);
+      if (!st) return { error: null, data: { error: 'not_found' } };
+      if (!demoUnlocked(st)) return { error: null, data: { error: 'locked' } };
+      const next = demoNext(st);
+      return { error: null, data: {
+        position: st.position, title: st.title, story: st.story, riddle: st.riddle, hint: st.hint,
+        evidence_prompt: st.evidence_prompt, completed: !!st.completed_at,
+        success_message: st.completed_at ? st.success_message : null,
+        next_token: st.completed_at && next ? next.token : null,
+        is_last: !next, total: demoStations.length
+      } };
+    }
+    const { data, error } = await client.rpc('adventure_open', { p_token: token });
+    return { data, error };
+  }
+
+  // Envía la respuesta. Sin foto: solo la comprueba ('need_evidence' = correcta).
+  // Con la ruta de la foto: si todo está bien, completa la estación.
+  async function adventureSubmit(token, answer, evidencePath) {
+    if (demoStations) {
+      const st = demoStations.find((o) => o.token === token);
+      if (!st) return { error: null, data: { error: 'not_found' } };
+      if (!demoUnlocked(st)) return { error: null, data: { error: 'locked' } };
+      const next = demoNext(st);
+      const result = (already) => ({ ok: true, already, success_message: st.success_message, next_token: next ? next.token : null, is_last: !next });
+      if (st.completed_at) return { error: null, data: result(true) };
+      if (!st.answers.some((a) => normalizeAnswer(a) && normalizeAnswer(a) === normalizeAnswer(answer))) {
+        return { error: null, data: { ok: false, error: 'wrong_answer' } };
+      }
+      if (!evidencePath) return { error: null, data: { ok: false, error: 'need_evidence' } };
+      st.completed_at = new Date().toISOString();
+      st.evidence_path = evidencePath;
+      return { error: null, data: result(false) };
+    }
+    const { data, error } = await client.rpc('adventure_submit', { p_token: token, p_answer: answer, p_evidence: evidencePath || null });
+    return { data, error };
+  }
+
+  // Sube la foto de evidencia a la carpeta de la estación (bucket privado).
+  async function adventureUpload(token, file) {
+    if (demoStations) return { path: `${token}/demo.jpg`, error: null };
+    const path = `${token}/${uid()}.${fileExtension(file, 'jpg')}`;
+    const { error } = await client.storage
+      .from(EVIDENCE_BUCKET)
+      .upload(path, file, { contentType: file.type || undefined, upsert: false });
+    return { path, error };
+  }
+
+  // ----- Panel de administración de la aventura -----
+  async function listStations() {
+    if (demoStations) return { data: stationsSorted(), error: null };
+    const { data, error } = await client.from('adventure_stations').select('*').order('position', { ascending: true });
+    return { data: data || [], error };
+  }
+
+  // Crea (id = null) o actualiza una estación.
+  async function saveStation(id, payload) {
+    if (demoStations) {
+      if (id) Object.assign(demoStations.find((o) => o.id === id) || {}, payload);
+      else {
+        const position = demoStations.reduce((m, o) => Math.max(m, o.position), 0) + 1;
+        demoStations.push({ id: `ds-${uid().slice(0, 6)}`, position, token: `demo-${uid().slice(0, 8)}`, completed_at: null, evidence_path: null, created_at: new Date().toISOString(), ...payload });
+      }
+      return { error: null };
+    }
+    if (id) return client.from('adventure_stations').update(payload).eq('id', id);
+    const { data: last } = await client.from('adventure_stations').select('position').order('position', { ascending: false }).limit(1);
+    const position = last && last.length ? last[0].position + 1 : 1;
+    return client.from('adventure_stations').insert({ ...payload, position });
+  }
+
+  async function removeEvidence(paths) {
+    const list = (paths || []).filter(Boolean);
+    if (demoStations || !list.length) return { error: null };
+    return client.storage.from(EVIDENCE_BUCKET).remove(list);
+  }
+
+  async function deleteStation(station) {
+    if (demoStations) {
+      const i = demoStations.findIndex((o) => o.id === station.id);
+      if (i >= 0) demoStations.splice(i, 1);
+      return { error: null, storageError: null };
+    }
+    const { error } = await client.from('adventure_stations').delete().eq('id', station.id);
+    if (error) return { error, storageError: null };
+    return { error: null, storageError: (await removeEvidence([station.evidence_path])).error };
+  }
+
+  // Deja una estación (o todas) como si no se hubiera jugado: borra la foto también.
+  async function resetStations(stations) {
+    const list = Array.isArray(stations) ? stations : [stations];
+    if (demoStations) {
+      list.forEach((st) => { const d = demoStations.find((o) => o.id === st.id); if (d) { d.completed_at = null; d.evidence_path = null; } });
+      return { error: null, storageError: null };
+    }
+    const { error } = await client.from('adventure_stations')
+      .update({ completed_at: null, evidence_path: null })
+      .in('id', list.map((st) => st.id));
+    if (error) return { error, storageError: null };
+    return { error: null, storageError: (await removeEvidence(list.map((st) => st.evidence_path))).error };
+  }
+
+  // Cambia el código de una estación: el QR anterior deja de funcionar.
+  function regenerateToken(station) {
+    return saveStation(station.id, { token: uid().replace(/-/g, '') });
+  }
+
+  // Enlace temporal (1 hora) para ver una foto de evidencia (bucket privado).
+  async function evidenceUrl(path) {
+    if (demoStations) return { url: null, error: null };
+    const { data, error } = await client.storage.from(EVIDENCE_BUCKET).createSignedUrl(path, 3600);
+    return { url: data ? data.signedUrl : null, error };
+  }
+
   // ---------- Sesión de administrador ----------
   async function getSession() {
     const { data } = await client.auth.getSession();
@@ -239,6 +393,8 @@
   window.Api = {
     state, demoCards, getCard, listCards, listAllCards, insertCard, updateCard, approveCard, deleteCard, reorder,
     videoUrl, uploadVideo, removeVideo, submitGuest,
+    adventureMap, adventureOpen, adventureSubmit, adventureUpload,
+    listStations, saveStation, deleteStation, resetStations, regenerateToken, evidenceUrl,
     getSession, checkAdmin, signIn, signOut, onAuthChange
   };
 })();

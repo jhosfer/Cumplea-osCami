@@ -478,4 +478,4 @@ footer p { margin: 0 0 14px; }
 .site-nav-link:focus-visible { outline: 3px solid var(--purple); outline-offset: 2px; }
 @media (max-width: 420px) { .site-nav-link { padding: 9px 10px; font-size: .86rem; gap: 4px; } }
 .hero-actions { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
-#sorpresas { scroll-margin-top: 70px; }
+

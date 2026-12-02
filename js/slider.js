@@ -46,7 +46,16 @@
     slides.forEach((s, i) => {
       const fig = document.createElement('figure');
       fig.className = 'slide';
+      // Fondo difuminado con la misma foto: rellena los lados sin recortar la foto principal.
+      const bg = document.createElement('img');
+      bg.className = 'slide-bg';
+      bg.src = s.url;
+      bg.alt = '';
+      bg.setAttribute('aria-hidden', 'true');
+      bg.loading = i === 0 ? 'eager' : 'lazy';
+      fig.append(bg);
       const img = document.createElement('img');
+      img.className = 'slide-img';
       img.src = s.url;
       img.alt = s.caption || `Foto ${i + 1} de ${slides.length}`;
       img.loading = i === 0 ? 'eager' : 'lazy';

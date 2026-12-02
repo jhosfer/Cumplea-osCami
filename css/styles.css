@@ -494,8 +494,10 @@ footer p { margin: 0 0 14px; }
 .slider-frame { position: relative; border-radius: 22px; overflow: hidden; box-shadow: var(--shadow); background: #f3e6f1; }
 .slider-track { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
 .slider-track::-webkit-scrollbar { display: none; }
-.slide { flex: 0 0 100%; margin: 0; scroll-snap-align: center; aspect-ratio: 4 / 3; }
-.slide img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.slide { position: relative; flex: 0 0 100%; margin: 0; scroll-snap-align: center; aspect-ratio: 4 / 5; overflow: hidden; background: #2b1d52; }
+@media (min-width: 560px) { .slide { aspect-ratio: 4 / 3; } }
+.slide-bg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; filter: blur(22px) brightness(.8); transform: scale(1.15); }
+.slide-img { position: relative; width: 100%; height: 100%; object-fit: contain; display: block; }
 .slider-btn { position: absolute; top: 50%; transform: translateY(-50%); width: 40px; height: 40px; border: 0; border-radius: 50%; background: #fffafcd9; color: var(--ink); font-size: 1.6rem; line-height: 1; cursor: pointer; box-shadow: 0 3px 10px #0003; }
 .slider-btn:hover { background: #fff; }
 .slider-btn:focus-visible, .slider-track:focus-visible, .slider-dot:focus-visible { outline: 3px solid var(--purple); outline-offset: 2px; }

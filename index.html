@@ -40,6 +40,16 @@
   </header>
 
   <main>
+    <section id="photoSlider" class="slider" hidden aria-label="Fotos">
+      <div class="slider-frame">
+        <div id="sliderTrack" class="slider-track" tabindex="0" aria-live="off"></div>
+        <button id="sliderPrev" class="slider-btn slider-prev" type="button" aria-label="Foto anterior">‹</button>
+        <button id="sliderNext" class="slider-btn slider-next" type="button" aria-label="Foto siguiente">›</button>
+      </div>
+      <p id="sliderCaption" class="slider-caption"></p>
+      <div id="sliderDots" class="slider-dots"></div>
+    </section>
+
     <section id="sorpresas" class="cards-section" aria-labelledby="cardsHeading">
       <div class="section-head">
         <h2 id="cardsHeading">Mensajes para ti 💌</h2>
@@ -65,6 +75,7 @@
   <script src="js/api.js"></script>
   <script src="js/confetti.js"></script>
   <script src="js/ui.js"></script>
+  <script src="js/slider.js"></script>
   <script src="js/nav.js"></script>
 </body>
 </html>

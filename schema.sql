@@ -584,6 +584,58 @@ revoke all on function public.adventure_final() from public;
 grant execute on function public.adventure_final() to anon, authenticated;
 
 
+-- ---------- PASO 5C · Fotos del carrusel de la portada ----------
+-- Bucket público de imágenes (para que se vean sin iniciar sesión) y una tabla
+-- con el orden y el pie de foto. Ver: cualquiera. Subir, ordenar y borrar: admins.
+
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('fotos-inicio', 'fotos-inicio', true, 10485760, array['image/jpeg', 'image/png', 'image/webp'])
+on conflict (id) do update
+  set public             = excluded.public,
+      file_size_limit    = excluded.file_size_limit,
+      allowed_mime_types = excluded.allowed_mime_types;
+
+drop policy if exists "fotos_inicio_insert_admin" on storage.objects;
+create policy "fotos_inicio_insert_admin"
+  on storage.objects for insert
+  to authenticated
+  with check (bucket_id = 'fotos-inicio' and public.is_admin());
+
+drop policy if exists "fotos_inicio_update_admin" on storage.objects;
+create policy "fotos_inicio_update_admin"
+  on storage.objects for update
+  to authenticated
+  using (bucket_id = 'fotos-inicio' and public.is_admin())
+  with check (bucket_id = 'fotos-inicio' and public.is_admin());
+
+drop policy if exists "fotos_inicio_delete_admin" on storage.objects;
+create policy "fotos_inicio_delete_admin"
+  on storage.objects for delete
+  to authenticated
+  using (bucket_id = 'fotos-inicio' and public.is_admin());
+
+create table if not exists public.home_photos (
+  id          uuid primary key default gen_random_uuid(),
+  "position"  integer not null default 0,
+  photo_path  text not null check (char_length(photo_path) between 1 and 200),
+  caption     text not null default '' check (char_length(caption) <= 120),
+  created_at  timestamptz not null default now()
+);
+
+alter table public.home_photos enable row level security;
+grant select on public.home_photos to anon, authenticated;
+grant insert, update, delete on public.home_photos to authenticated;
+
+drop policy if exists home_photos_read on public.home_photos;
+create policy home_photos_read on public.home_photos
+  for select to anon, authenticated using (true);
+
+drop policy if exists home_photos_admin_write on public.home_photos;
+create policy home_photos_admin_write on public.home_photos
+  for all to authenticated
+  using (public.is_admin()) with check (public.is_admin());
+
+
 -- ---------- PASO 6 · Tu usuario como administrador ----------
 -- Hazlo DESPUÉS de crear el usuario en Authentication → Users.
 -- Cambia el correo por el tuyo (el mismo con el que creaste el usuario).

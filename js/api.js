@@ -387,6 +387,49 @@
     return client.from('adventure_final').upsert({ ...payload, id: 1, updated_at: new Date().toISOString() });
   }
 
+  // ---------- Fotos del carrusel de la portada ----------
+  const PHOTO_BUCKET = 'fotos-inicio';
+
+  function photoUrl(path) {
+    if (state !== 'ready') return '';
+    return client.storage.from(PHOTO_BUCKET).getPublicUrl(path).data.publicUrl;
+  }
+
+  async function listPhotos() {
+    if (state !== 'ready') return { data: [], error: null };   // demo: sin fotos
+    const { data, error } = await client.from('home_photos').select('*').order('position', { ascending: true }).order('created_at', { ascending: true });
+    return { data: data || [], error };
+  }
+
+  async function uploadPhoto(file) {
+    if (state !== 'ready') return { path: null, error: new Error('DEMO') };
+    const path = `${uid()}.${fileExtension(file, 'jpg')}`;
+    const { error } = await client.storage.from(PHOTO_BUCKET).upload(path, file, { contentType: file.type || undefined, upsert: false });
+    return { path, error };
+  }
+
+  async function addPhoto(path, caption, position) {
+    return client.from('home_photos').insert({ photo_path: path, caption: caption || '', position });
+  }
+
+  async function updatePhoto(id, payload) {
+    return client.from('home_photos').update(payload).eq('id', id);
+  }
+
+  async function reorderPhotos(photosInNewOrder) {
+    const changed = photosInNewOrder.map((p, i) => ({ p, i })).filter(({ p, i }) => p.position !== i);
+    const results = await Promise.all(changed.map(({ p, i }) => client.from('home_photos').update({ position: i }).eq('id', p.id)));
+    const failed = results.find((r) => r.error);
+    return { error: failed ? failed.error : null };
+  }
+
+  async function deletePhoto(photo) {
+    const { error } = await client.from('home_photos').delete().eq('id', photo.id);
+    if (error) return { error, storageError: null };
+    const res = await client.storage.from(PHOTO_BUCKET).remove([photo.photo_path]);
+    return { error: null, storageError: res.error };
+  }
+
   // ---------- Sesión de administrador ----------
   async function getSession() {
     const { data } = await client.auth.getSession();
@@ -427,6 +470,7 @@
     adventureMap, adventureOpen, adventureSubmit, adventureUpload,
     listStations, saveStation, deleteStation, resetStations, regenerateToken, evidenceUrl,
     adventureFinal, getFinalConfig, saveFinalConfig,
+    photoUrl, listPhotos, uploadPhoto, addPhoto, updatePhoto, reorderPhotos, deletePhoto,
     getSession, checkAdmin, signIn, signOut, onAuthChange
   };
 })();

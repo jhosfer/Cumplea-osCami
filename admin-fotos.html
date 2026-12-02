@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Administración · Fotos</title>
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://*.supabase.co; connect-src https://*.supabase.co; base-uri 'none'; form-action 'none'">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Nunito:wght@400;700;800&display=swap">
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body class="admin-page">
+  <header class="admin-header">
+    <h1>📷 Fotos</h1>
+    <a href="index.html">← Ver el sitio</a>
+  </header>
+  <nav class="admin-tabs" aria-label="Secciones de administración">
+    <a href="admin.html">🎴 Tarjetas</a>
+    <a href="admin-aventura.html">🗺️ Aventura</a>
+    <a href="admin-fotos.html" aria-current="page">📷 Fotos</a>
+  </nav>
+
+  <main class="admin-main">
+    <p id="configNotice" class="notice" hidden></p>
+
+    <section id="loginSection" class="panel" aria-labelledby="loginHeading">
+      <h2 id="loginHeading">Iniciar sesión</h2>
+      <p id="demoHint" class="notice" hidden>Modo demostración: las fotos no se pueden subir sin Supabase.</p>
+      <form id="loginForm" class="stack">
+        <label>Correo <input id="email" type="email" autocomplete="username" required></label>
+        <label>Contraseña <input id="password" type="password" autocomplete="current-password" required></label>
+        <button id="loginBtn" class="btn" type="submit">Entrar</button>
+      </form>
+    </section>
+
+    <section id="deniedSection" class="panel" hidden>
+      <h2>Sin permisos</h2>
+      <p>Tu usuario no está en la lista de administradores.</p>
+      <button id="deniedLogout" class="btn secondary" type="button">Cerrar sesión</button>
+    </section>
+
+    <section id="adminSection" hidden aria-labelledby="listHeading">
+      <div class="admin-toolbar">
+        <h2 id="listHeading">Fotos del carrusel</h2>
+        <div class="admin-toolbar-actions">
+          <label class="btn add" for="photoInput">＋ Subir fotos</label>
+          <input id="photoInput" type="file" accept="image/jpeg,image/png,image/webp,image/*" multiple class="visually-hidden">
+          <button id="logoutBtn" class="btn secondary" type="button">Cerrar sesión</button>
+        </div>
+      </div>
+      <p class="field-help">Salen en la portada en este orden. Se reducen automáticamente en tu celular o computador antes de subirse. Si no hay fotos, el carrusel no se muestra.</p>
+      <ol id="photoList" class="admin-list"></ol>
+    </section>
+
+    <p id="status" role="status" aria-live="polite"></p>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="js/config.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/admin-fotos.js"></script>
+</body>
+</html>

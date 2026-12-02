@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Felicitaciones 💌</title>
+  <meta name="description" content="Una página con sorpresas, mensajes y videos hechos con cariño para celebrar un cumpleaños.">
+  <meta name="theme-color" content="#ffe0ed">
+
+  <!-- Protección extra: solo se permite cargar lo que la página realmente usa. -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: https://*.supabase.co; media-src https://*.supabase.co; connect-src https://*.supabase.co; base-uri 'none'; form-action 'none'">
+
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Nunito:wght@400;700;800&display=swap">
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body class="guest-page">
+  <header class="hero hero-small">
+    <div class="balloons" aria-hidden="true">
+      <span>🎈</span><span>🎈</span><span>🎈</span><span>🎈</span><span>🎈</span>
+    </div>
+    <p class="eyebrow">✨ Con cariño, para ti ✨</p>
+    <h1 id="pageTitle">Felicitaciones 💌</h1>
+  </header>
+
+  <main>
+    <section id="sorpresas" class="cards-section" aria-labelledby="cardsHeading">
+      <div class="section-head">
+        <h2 id="cardsHeading">Mensajes para ti 💌</h2>
+        <p id="cardsIntro">Toca cada tarjeta para abrirla y descubrir una felicitación.</p>
+        <p id="cardCount" class="card-count" aria-live="polite"></p>
+      </div>
+      <p id="demoNotice" class="notice" hidden>Vista de demostración: conecta Supabase en <code>js/config.js</code> para ver las tarjetas reales.</p>
+      <div id="cards" class="cards-grid" aria-busy="true">
+        <div class="grid-message"><p>Cargando sorpresas…</p></div>
+      </div>
+      <p id="allLink" class="all-link" hidden><a class="btn secondary" href="felicitaciones.html">Ver todas las felicitaciones</a></p>
+      <noscript><p class="notice">Esta página necesita JavaScript para mostrar las tarjetas.</p></noscript>
+    </section>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="js/config.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/confetti.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/nav.js"></script>
+</body>
+</html>

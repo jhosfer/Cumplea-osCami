@@ -21,7 +21,9 @@
     const fromUrl = new URLSearchParams(window.location.search).get('para');
     const name = (fromUrl || cfg.HONOREE_NAME || '').trim().slice(0, 40);
     if (!name) return;
-    $('#heroTitle').textContent = `¡Feliz cumpleaños, ${name}! 🎂`;
+    const t = $('#heroTitle');
+    if (!t) return;
+    t.textContent = `¡Feliz cumpleaños, ${name}! 🎂`;
     document.title = `¡Feliz cumpleaños, ${name}! 🎂`;
   }
 
@@ -134,7 +136,8 @@
     grid.classList.add('is-single');
     $('#cardsHeading').textContent = 'Una sorpresa para ti 💌';
     $('#cardsIntro').textContent = 'Toca la tarjeta para abrirla.';
-    $('#heroCta').textContent = 'Abrir mi sorpresa ↓';
+    const cta = $('#heroCta');
+    if (cta) cta.textContent = 'Abrir mi sorpresa ↓';
     counter.textContent = '';
     allLink.hidden = false;
   }

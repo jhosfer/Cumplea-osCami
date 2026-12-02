@@ -26,6 +26,7 @@
   <link rel="stylesheet" href="css/styles.css">
 </head>
 <body>
+  <script src="js/legacy-redirect.js"></script>
   <header class="hero">
     <div class="balloons" aria-hidden="true">
       <span>🎈</span><span>🎈</span><span>🎈</span><span>🎈</span><span>🎈</span>
@@ -34,7 +35,7 @@
     <h1 id="heroTitle">¡Feliz cumpleaños! 🎂</h1>
     <p class="hero-text">Pedacitos de felicidad, guardados especialmente para ti.</p>
     <div class="hero-actions">
-      <a id="heroCta" class="btn" href="#sorpresas">💌 Ver felicitaciones</a>
+      <a id="heroCta" class="btn" href="felicitaciones.html">💌 Ver felicitaciones</a>
       <a id="heroAdv" class="btn secondary" href="aventura.html">🗺️ Ir a la aventura</a>
     </div>
   </header>
@@ -49,20 +50,6 @@
       <p id="sliderCaption" class="slider-caption"></p>
       <div id="sliderDots" class="slider-dots"></div>
     </section>
-
-    <section id="sorpresas" class="cards-section" aria-labelledby="cardsHeading">
-      <div class="section-head">
-        <h2 id="cardsHeading">Mensajes para ti 💌</h2>
-        <p id="cardsIntro">Toca cada tarjeta para abrirla y descubrir una felicitación.</p>
-        <p id="cardCount" class="card-count" aria-live="polite"></p>
-      </div>
-      <p id="demoNotice" class="notice" hidden>Vista de demostración: conecta Supabase en <code>js/config.js</code> para ver las tarjetas reales.</p>
-      <div id="cards" class="cards-grid" aria-busy="true">
-        <div class="grid-message"><p>Cargando sorpresas…</p></div>
-      </div>
-      <p id="allLink" class="all-link" hidden><a class="btn secondary" href="index.html">Ver todas las sorpresas</a></p>
-      <noscript><p class="notice">Esta página necesita JavaScript para mostrar las tarjetas.</p></noscript>
-    </section>
   </main>
 
   <footer>
@@ -73,8 +60,7 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="js/config.js"></script>
   <script src="js/api.js"></script>
-  <script src="js/confetti.js"></script>
-  <script src="js/ui.js"></script>
+  <script src="js/home.js"></script>
   <script src="js/slider.js"></script>
   <script src="js/nav.js"></script>
 </body>

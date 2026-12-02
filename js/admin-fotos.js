@@ -4,7 +4,7 @@
   const statusEl = $('#status');
   const sections = { login: $('#loginSection'), denied: $('#deniedSection'), admin: $('#adminSection') };
   const listEl = $('#photoList');
-  const MAX_SIDE = 1600;
+  const MAX_SIDE = 1280;
   const MAX_INPUT = 40 * 1024 * 1024;
   let photos = [];
   let busy = false;
@@ -24,6 +24,8 @@
   // ---------- Reducir la foto antes de subirla ----------
   async function decode(file) {
     if (window.createImageBitmap) {
+      // El navegador decodifica la foto ya reducida (mucho más rápido que abrirla completa).
+      try { return await createImageBitmap(file, { imageOrientation: 'from-image', resizeWidth: MAX_SIDE * 2, resizeQuality: 'medium' }); } catch (e) { /* otra forma */ }
       try { return await createImageBitmap(file, { imageOrientation: 'from-image' }); } catch (e) { /* otra forma */ }
       try { return await createImageBitmap(file); } catch (e) { /* otra forma */ }
     }
@@ -42,7 +44,7 @@
     ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, c.width, c.height);
     ctx.drawImage(src, 0, 0, c.width, c.height);
     if (src.close) src.close();
-    const blob = await new Promise((r) => c.toBlob(r, 'image/jpeg', 0.85));
+    const blob = await new Promise((r) => c.toBlob(r, 'image/jpeg', 0.82));
     if (!blob) throw new Error('IMAGEN_ILEGIBLE');
     return new File([blob], 'foto.jpg', { type: 'image/jpeg' });
   }
@@ -111,22 +113,29 @@
     ev.target.value = '';
     if (!files.length) return;
     await run(async () => {
-      let ok = 0; const problems = [];
+      let ok = 0; let timing = ''; const problems = [];
       let position = photos.reduce((m, p) => Math.max(m, p.position), -1) + 1;
       for (const [n, f] of files.entries()) {
         say(`Subiendo ${n + 1} de ${files.length}…`);
         if (f.type && !f.type.startsWith('image/')) { problems.push(`${f.name}: no es una imagen`); continue; }
         if (f.size > MAX_INPUT) { problems.push(`${f.name}: pesa demasiado`); continue; }
+        const t0 = performance.now();
+        say(`Foto ${n + 1} de ${files.length}: reduciendo (${(f.size / 1048576).toFixed(1)} MB)…`);
         let small;
         try { small = await shrink(f); } catch (e) { problems.push(`${f.name}: no se pudo leer`); continue; }
+        const t1 = performance.now();
+        say(`Foto ${n + 1} de ${files.length}: subiendo (${Math.max(1, Math.round(small.size / 1024))} KB)…`);
         const up = await Api.uploadPhoto(small);
+        const t2 = performance.now();
+        timing = `reducir ${((t1 - t0) / 1000).toFixed(1)} s · subir ${((t2 - t1) / 1000).toFixed(1)} s`;
+        say(`Foto ${n + 1} de ${files.length}: guardando…`);
         if (up.error) { problems.push(`${f.name}: ${up.error.message === 'DEMO' ? 'en demostración no se sube nada' : friendlyError(up.error)}`); continue; }
         const add = await Api.addPhoto(up.path, '', position);
         if (add.error) { problems.push(`${f.name}: ${friendlyError(add.error)}`); continue; }
         position += 1; ok += 1;
       }
       await refresh();
-      say(problems.length ? `Subidas: ${ok}. Con problema: ${problems.join(' · ')}` : `Listo: ${ok} foto${ok === 1 ? '' : 's'} subida${ok === 1 ? '' : 's'} 📷`, problems.length ? 'error' : 'ok');
+      say(problems.length ? `Subidas: ${ok}. Con problema: ${problems.join(' · ')}` : `Listo: ${ok} foto${ok === 1 ? '' : 's'} subida${ok === 1 ? '' : 's'} 📷${timing ? ` (última: ${timing})` : ''}`, problems.length ? 'error' : 'ok');
     });
   }
 

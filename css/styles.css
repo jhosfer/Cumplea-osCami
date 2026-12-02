@@ -479,3 +479,11 @@ footer p { margin: 0 0 14px; }
 @media (max-width: 420px) { .site-nav-link { padding: 9px 10px; font-size: .86rem; gap: 4px; } }
 .hero-actions { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
 
+
+/* Acceso discreto a la administración (pie del inicio) y pestañas del panel */
+.admin-dot { display: inline-block; margin-top: 6px; font-size: .9rem; opacity: .25; text-decoration: none; transition: opacity .2s; }
+.admin-dot:hover, .admin-dot:focus-visible { opacity: .9; }
+.admin-tabs { display: flex; justify-content: center; gap: 6px; padding: 10px 12px 0; flex-wrap: wrap; }
+.admin-tabs a { padding: 9px 18px; border-radius: 999px; font-weight: 800; text-decoration: none; color: var(--ink); background: #ffffffb3; border: 1px solid #e9cce0; }
+.admin-tabs a[aria-current="page"] { background: var(--pink); color: #fff; border-color: var(--pink); }
+.admin-tabs a:focus-visible { outline: 3px solid var(--purple); outline-offset: 2px; }

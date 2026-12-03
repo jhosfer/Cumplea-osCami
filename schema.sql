@@ -815,6 +815,18 @@ grant execute on function public.adventure_open(text, text) to anon, authenticat
 grant execute on function public.adventure_submit(text, text, text, text) to anon, authenticated;
 grant execute on function public.adventure_pin_ok(text, text) to anon, authenticated;
 
+-- ---------- PASO 5F · Destino de la foto de cada felicitación ----------
+-- Al aprobar una felicitación con foto, el admin decide qué pasa con la foto:
+--   'carousel' = va al carrusel de la portada y NO sale en la tarjeta
+--   'none'     = solo se queda el mensaje (la foto no se muestra en ningún lado)
+--   'card'     = sale dentro de la tarjeta (como funcionaba antes; es el valor
+--                de las tarjetas que ya existían)
+-- Los invitados no pueden elegirlo (no está en sus columnas permitidas).
+alter table public.birthday_cards
+  add column if not exists photo_use text not null default 'card'
+  check (photo_use in ('card', 'carousel', 'none'));
+
+
 -- ---------- PASO 6 · Tu usuario como administrador ----------
 -- Hazlo DESPUÉS de crear el usuario en Authentication → Users.
 -- Cambia el correo por el tuyo (el mismo con el que creaste el usuario).

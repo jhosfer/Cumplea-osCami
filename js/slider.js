@@ -40,9 +40,15 @@
 
   async function init() {
     const empty = document.getElementById('noPhotos');
-    const { data, error } = await window.Api.listPhotos();
-    if (error || !data || !data.length) { if (empty) empty.hidden = false; return; }
-    slides = data.map((p) => ({ caption: p.caption, url: window.Api.photoUrl(p.photo_path) })).filter((s) => s.url);
+    const [own, guests] = await Promise.all([window.Api.listPhotos(), window.Api.listGuestPhotos()]);
+    const data = (own.data || []).map((p) => ({ caption: p.caption, url: window.Api.photoUrl(p.photo_path) }));
+    // Fotos que mandaron los invitados y que el admin aceptó para el carrusel.
+    const fromGuests = (guests.data || []).map((c) => {
+      const who = (c.name || String(c.title || '').replace(/^Mensaje de\s+/i, '')).trim();
+      return { caption: who ? `📸 ${who}` : '', url: window.Api.videoUrl(c.video_path) };
+    });
+    if ((own.error && guests.error) || (!data.length && !fromGuests.length)) { if (empty) empty.hidden = false; return; }
+    slides = data.concat(fromGuests).filter((s) => s.url);
     if (!slides.length) { if (empty) empty.hidden = false; return; }
     slides.forEach((s, i) => {
       const fig = document.createElement('figure');

@@ -101,8 +101,21 @@
   }
 
   // Aprueba una felicitación de invitado: pasa a verse en el mural, al final.
-  function approveCard(id, position) {
-    return updateCard(id, { approved: true, position });
+  // photoUse (solo para felicitaciones con foto): 'carousel' | 'none' | 'card'.
+  function approveCard(id, position, photoUse) {
+    const payload = { approved: true, position };
+    if (photoUse) payload.photo_use = photoUse;
+    return updateCard(id, payload);
+  }
+
+  // Fotos de felicitaciones aprobadas que el admin mandó al carrusel de la portada.
+  async function listGuestPhotos() {
+    if (state !== 'ready') return { data: [], error: null };   // demo: sin fotos
+    const { data, error } = await client.from(TABLE)
+      .select('id, title, name, video_path, created_at')
+      .eq('approved', true).eq('media_type', 'image').eq('photo_use', 'carousel')
+      .order('created_at', { ascending: true });
+    return { data: data || [], error };
   }
 
   // Borra la fila y, después, el archivo asociado (si lo hay).
@@ -512,7 +525,7 @@
   }
 
   window.Api = {
-    state, demoCards, getCard, listCards, listAllCards, insertCard, updateCard, approveCard, deleteCard, reorder,
+    state, demoCards, getCard, listCards, listAllCards, insertCard, updateCard, approveCard, listGuestPhotos, deleteCard, reorder,
     videoUrl, uploadVideo, removeVideo, submitGuest,
     adventureMap, adventureOpen, adventureSubmit, adventureUpload,
     listStations, saveStation, deleteStation, resetStations, regenerateToken, evidenceUrl,

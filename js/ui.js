@@ -33,7 +33,10 @@
     if (card.name) content.append(el('div', 'card-name', card.name));
     if (card.message) content.append(el('p', 'card-message', card.message));
 
-    if (card.video_path && Api.state === 'ready') {
+    // Foto que el admin mandó al carrusel (o descartó): no sale dentro de la tarjeta.
+    const photoElsewhere = card.media_type === 'image' && !!card.photo_use && card.photo_use !== 'card';
+
+    if (card.video_path && !photoElsewhere && Api.state === 'ready') {
       const url = Api.videoUrl(card.video_path);
       if (card.media_type === 'image') {
         const img = document.createElement('img');
@@ -53,7 +56,9 @@
       }
     } else if (!card.message) {
       // Solo se muestra el aviso cuando la tarjeta no tiene nada más que mostrar.
-      content.append(el('div', 'empty-video', '🎥 La felicitación en video aparecerá aquí'));
+      const note = !photoElsewhere ? '🎥 La felicitación en video aparecerá aquí'
+        : card.photo_use === 'carousel' ? '📸 Su foto está en el carrusel de la portada' : '💌 Con mucho cariño';
+      content.append(el('div', 'empty-video', note));
     }
     return content;
   }

@@ -89,6 +89,23 @@
         info.append(el('span', 'admin-item-msg', text));
       }
       info.append(el('span', 'admin-item-video', mediaLabel(card)));
+      if (card.media_type === 'image' && card.video_path) {
+        const label = el('label', 'admin-item-video', 'Foto: ');
+        const select = document.createElement('select');
+        select.className = 'admin-select';
+        [['card', 'En la tarjeta'], ['carousel', 'En el carrusel'], ['none', 'No mostrarla']].forEach(([v, t]) => {
+          const o = document.createElement('option');
+          o.value = v;
+          o.textContent = t;
+          select.append(o);
+        });
+        select.value = card.photo_use || 'card';
+        select.disabled = busy;
+        select.setAttribute('aria-label', `Dónde se muestra la foto de: ${card.title}`);
+        select.addEventListener('change', () => changePhotoUse(card, select.value));
+        label.append(select);
+        info.append(label);
+      }
 
       const actions = el('div', 'admin-item-actions');
       const mk = (label, aria, handler, extra) => {
@@ -148,34 +165,61 @@
       if (media) info.append(media);
 
       const actions = el('div', 'admin-item-actions');
-      const approveBtn = el('button', 'btn small add', 'Aprobar');
+      const hasPhoto = card.media_type === 'image' && !!card.video_path;
+      const approveBtn = el('button', 'btn small add', hasPhoto ? 'Aprobar con foto (al carrusel)' : 'Aprobar');
       approveBtn.type = 'button';
-      approveBtn.setAttribute('aria-label', `Aprobar: ${card.title}`);
+      approveBtn.setAttribute('aria-label', `${hasPhoto ? 'Aprobar con foto al carrusel' : 'Aprobar'}: ${card.title}`);
       approveBtn.disabled = busy;
-      approveBtn.addEventListener('click', () => approve(card));
+      approveBtn.addEventListener('click', () => approve(card, hasPhoto ? 'carousel' : undefined));
+      let textOnlyBtn = null;
+      if (hasPhoto) {
+        textOnlyBtn = el('button', 'btn small secondary', 'Aprobar solo el mensaje');
+        textOnlyBtn.type = 'button';
+        textOnlyBtn.setAttribute('aria-label', `Aprobar solo el mensaje, sin la foto: ${card.title}`);
+        textOnlyBtn.disabled = busy;
+        textOnlyBtn.addEventListener('click', () => approve(card, 'none'));
+      }
       const rejectBtn = el('button', 'btn small danger', 'Rechazar');
       rejectBtn.type = 'button';
       rejectBtn.setAttribute('aria-label', `Rechazar: ${card.title}`);
       rejectBtn.disabled = busy;
       rejectBtn.addEventListener('click', () => removeCard(card, true));
-      actions.append(approveBtn, rejectBtn);
+      if (textOnlyBtn) actions.append(approveBtn, textOnlyBtn, rejectBtn); else actions.append(approveBtn, rejectBtn);
 
       item.append(info, actions);
       pendingListEl.append(item);
     });
   }
 
-  async function approve(card) {
+  // photoUse: 'carousel' (la foto va al carrusel) | 'none' (solo el mensaje) | undefined (sin foto).
+  async function approve(card, photoUse) {
     if (busy) return;
     setBusy(true);
     const position = cards.length ? Math.max(...cards.map((c) => c.position || 0)) + 1 : 0;
-    const { error } = await Api.approveCard(card.id, position);
+    const { error } = await Api.approveCard(card.id, position, photoUse);
     setBusy(false);
     if (error) {
       console.error('approveCard:', error);
       say(`No se pudo aprobar: ${friendlyError(error)}`, 'error');
     } else {
-      say('Felicitación aprobada: ya aparece en el mural 💗', 'ok');
+      say(photoUse === 'carousel' ? 'Aprobada: el mensaje está en el mural y la foto en el carrusel 💗'
+        : photoUse === 'none' ? 'Aprobada solo con el mensaje (sin la foto) 💗'
+        : 'Felicitación aprobada: ya aparece en el mural 💗', 'ok');
+    }
+    await refresh();
+  }
+
+  // Cambia a dónde va la foto de una felicitación ya aprobada.
+  async function changePhotoUse(card, value) {
+    if (busy) return;
+    setBusy(true);
+    const { error } = await Api.updateCard(card.id, { photo_use: value });
+    setBusy(false);
+    if (error) {
+      console.error('photo_use:', error);
+      say(`No se pudo cambiar: ${friendlyError(error)}`, 'error');
+    } else {
+      say('Listo: la foto se actualizó 💗', 'ok');
     }
     await refresh();
   }

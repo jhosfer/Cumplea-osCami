@@ -526,3 +526,9 @@ footer p { margin: 0 0 14px; }
 .admin-stat-row { width: 100%; }
 
 .admin-select { margin-left: .35rem; padding: .25rem .4rem; border-radius: .5rem; border: 1px solid #d9b6c6; background: #fff; color: inherit; font: inherit; max-width: 100%; }
+
+/* Enlaces a las tarjetas bloqueados hasta terminar la aventura */
+.site-nav-link.is-locked { opacity: .5; cursor: not-allowed; }
+.site-nav-link.is-locked:hover { background: transparent; }
+.site-nav-link .lock-note { display: none; }
+a.btn.is-locked { opacity: .55; cursor: not-allowed; }

@@ -66,3 +66,9 @@
   .menu-avatar, .char-preview, .menu-tag, .menu-item:hover .menu-cursor, .menu-item:focus-visible .menu-cursor { animation: none; }
   .stat-fill { transition: none; }
 }
+
+/* Recuerdos bloqueado hasta terminar la aventura */
+.menu-item.is-locked { background: #e9e2ee; color: #7b6a85; border-color: #7b6a85; box-shadow: 0 5px 0 #7b6a85; cursor: not-allowed; }
+.menu-item.is-locked:hover, .menu-item.is-locked:focus-visible { background: #e9e2ee; transform: none; box-shadow: 0 5px 0 #7b6a85; }
+.menu-item.is-locked:hover .menu-cursor, .menu-item.is-locked:focus-visible .menu-cursor { visibility: hidden; animation: none; }
+.menu-item .lock-note { margin-left: auto; font-size: .5rem; text-align: right; }

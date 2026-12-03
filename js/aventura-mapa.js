@@ -166,7 +166,25 @@
   }
 
   // ---------- Mapa completo ----------
-  function draw(canvas, n) {
+  // Medidas del castillo (puerta y ventanas) para las animaciones de js/aventura-vida.js.
+  function castleGeometry(L) {
+    const cx = L.last.x;
+    const bottom = L.last.y - 13;
+    return {
+      cx, bottom,
+      door: { x: cx - 3, y: bottom - 9, w: 6, h: 9 },
+      windows: [
+        { x: cx - 1, y: bottom - 29, w: 2, h: 4 },
+        { x: cx - 16, y: bottom - 20, w: 2, h: 4 },
+        { x: cx + 14, y: bottom - 20, w: 2, h: 4 }
+      ],
+      flag: { x: cx + 1, y: bottom - 53 }
+    };
+  }
+
+  // opts.clouds === false: no dibuja las nubes (las mueve aventura-vida.js).
+  function draw(canvas, n, opts) {
+    const withClouds = !opts || opts.clouds !== false;
     canvas.width = W;
     canvas.height = H;
     const ctx = canvas.getContext('2d');
@@ -246,9 +264,12 @@
 
     // Castillo en la última estación y nubes en el lado libre
     drawCastle(ctx, L.last.x, L.last.y - 13);
-    const cloudSide = L.last.x < 80 ? 1 : 0;
-    drawCloud(ctx, cloudSide ? 118 : 40, 18);
-    drawCloud(ctx, cloudSide ? 140 : 18, 44);
+    if (withClouds) {
+      const cloudSide = L.last.x < 80 ? 1 : 0;
+      drawCloud(ctx, cloudSide ? 118 : 40, 18);
+      drawCloud(ctx, cloudSide ? 140 : 18, 44);
+    }
+    L.decor = placed;
     return L;
   }
 
@@ -332,7 +353,7 @@
   }
 
   window.AdvMap = {
-    W, H, layout, draw, createPrincess,
+    W, H, layout, draw, createPrincess, castleGeometry,
     px, rng, sprites: { cloud: drawCloud, tree: drawTree, castle: drawCastle, flower: drawFlower, bush: drawBush }
   };
 })();

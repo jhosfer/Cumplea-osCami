@@ -11,6 +11,10 @@
   let mapData = [];
   let current = null;      // estación abierta { token, position, ... }
   let busy = false;
+  let life = null;         // capa viva del mapa (js/aventura-vida.js)
+  let arrivalPending = false;   // mientras corre la cinemática del castillo, la sorpresa sigue oculta
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  const reduceMotion = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
 
   const form = $('#stForm');
   const sendBtn = $('#stSend');
@@ -100,7 +104,47 @@
     });
     const done = mapData.filter((s) => s.status === 'completed').length;
     $('#advProgress').textContent = `${done} / ${mapData.length} estaciones`;
-    $('#advSurprise').hidden = done < mapData.length;
+    $('#advSurprise').hidden = done < mapData.length || arrivalPending;
+    if (life) life.setProgress(done, mapData.length);
+  }
+
+  // Cinemática: la princesa entra al castillo, se abre la puerta, se encienden
+  // las luces y salen fuegos artificiales; al final aparece la sorpresa.
+  async function arrival() {
+    const map = $('#advMap');
+    const geo = life.geometry;
+    map.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'center' });
+    await sleep(reduceMotion ? 0 : 800);
+
+    await princess.walk([{ x: geo.cx, y: geo.bottom + 1 }]);   // sube hasta la puerta
+    await life.openDoor();
+    await sleep(reduceMotion ? 0 : 250);
+    $('#advPrincess').classList.add('gone');                     // entra al castillo
+    await princess.walk([{ x: geo.cx, y: geo.bottom - 4 }]);
+    life.lightUp();
+
+    const rect = map.getBoundingClientRect();
+    const at = (mx, my) => [rect.left + (mx / window.AdvMap.W) * rect.width, rect.top + (my / window.AdvMap.H) * rect.height];
+    const shots = [[-16, -46], [15, -40], [0, -56], [-6, -30]];
+    for (const [dx, dy] of shots) {
+      life.fireworks(geo.cx + dx, geo.bottom + dy);
+      if (window.Confetti) { const [x, y] = at(geo.cx + dx, geo.bottom + dy); window.Confetti.burst(x, y, 50); }
+      await sleep(reduceMotion ? 0 : 450);
+    }
+
+    const banner = $('#advBanner');
+    banner.classList.remove('leaving');
+    banner.hidden = false;
+    await sleep(reduceMotion ? 0 : 1800);
+    arrivalPending = false;
+    renderNodes();                                              // muestra el botón de la sorpresa
+    const surprise = $('#advSurprise');
+    surprise.classList.add('pop');
+    $('#stFinale').hidden = false;
+    await sleep(reduceMotion ? 0 : 2200);
+    banner.classList.add('leaving');
+    await sleep(reduceMotion ? 0 : 800);
+    banner.hidden = true;
   }
 
   async function loadMap() {
@@ -202,8 +246,14 @@
       }
 
       showDone(result);
+      const finishing = !!result.is_last && !result.already && !!life;
+      if (finishing) { arrivalPending = true; $('#stFinale').hidden = true; }
       await loadMap();
       renderNodes();
+      if (finishing) {
+        try { await arrival(); } finally { arrivalPending = false; $('#stFinale').hidden = false; renderNodes(); }
+        return;
+      }
       if (!result.already && window.Confetti) {
         const r = $('#stDone').getBoundingClientRect();
         window.Confetti.burst(window.innerWidth / 2, Math.max(120, r.top + 40), 120);
@@ -226,7 +276,8 @@
     if (!(await loadMap())) return;
     const me = window.Avatar.load();
     if (me.name) $('.adv-title').textContent = `La aventura de ${me.name}`;
-    L = window.AdvMap.draw($('#advCanvas'), mapData.length);
+    L = window.AdvMap.draw($('#advCanvas'), mapData.length, { clouds: false });
+    if (window.AdvLife) life = window.AdvLife.create($('#advFx'), L, { bg: $('#advCanvas') });
     princess = window.AdvMap.createPrincess($('#advPrincess'));
     princess.place(nodePoint(lastCompleted()));
     renderNodes();

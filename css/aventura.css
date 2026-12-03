@@ -8,7 +8,15 @@
 .adv-map-wrap { text-align: center; }
 .adv-map { position: relative; width: min(100%, 420px); aspect-ratio: 160 / 240; margin: 8px auto; border: 4px solid #3a1d3f; border-radius: 6px; overflow: hidden; box-shadow: 0 8px 0 #3a1d3f40; background: #6fcf4f; }
 .adv-canvas, .adv-princess { image-rendering: pixelated; }
-.adv-canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.adv-canvas { position: absolute; inset: 0; width: 100%; height: 100%; transition: filter 1.6s ease; }
+.adv-fx { position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; pointer-events: none; z-index: 1; }
+.adv-princess { transition: opacity .7s ease; }
+.adv-princess.gone { opacity: 0; }
+.adv-banner { position: absolute; left: 50%; top: 62%; transform: translate(-50%, -50%); z-index: 4; margin: 0; padding: 10px 12px; width: 84%; text-align: center; font-family: 'Press Start 2P', monospace; font-size: clamp(.55rem, 2.8vw, .8rem); line-height: 1.7; color: #ffd23f; background: #3a1d3fcc; border: 3px solid #ffd23f; border-radius: 6px; text-shadow: 2px 2px 0 #3a1d3f; animation: advBanner .6s steps(6) both; pointer-events: none; }
+.adv-banner.leaving { opacity: 0; transition: opacity .8s ease; }
+.adv-surprise.pop { animation: advPop .7s cubic-bezier(.2, 1.6, .4, 1) both; }
+@keyframes advBanner { from { transform: translate(-50%, -50%) scale(.2); opacity: 0; } to { transform: translate(-50%, -50%) scale(1); opacity: 1; } }
+@keyframes advPop { from { transform: scale(.3); opacity: 0; } to { transform: scale(1); opacity: 1; } }
 .adv-princess { position: absolute; width: 10%; height: auto; aspect-ratio: 16 / 22; transform: translate(-50%, -88%); pointer-events: none; z-index: 3; }
 .adv-nodes { position: absolute; inset: 0; z-index: 2; }
 .adv-node { position: absolute; width: 11%; aspect-ratio: 1; transform: translate(-50%, -50%); border-radius: 50%; border: 3px solid #3a1d3f; font-family: 'Press Start 2P', monospace; font-size: clamp(.6rem, 3vw, .9rem); color: #3a1d3f; cursor: pointer; padding: 0; display: grid; place-items: center; }
@@ -29,6 +37,9 @@
 .adv-qr { width: min(260px, 70vw); height: auto; border: 3px solid #3a1d3f; border-radius: 8px; background: #fff; }
 .adv-finale { font-family: 'Press Start 2P', monospace; font-size: .8rem; line-height: 1.8; color: var(--pink-title); }
 
-@media (prefers-reduced-motion: reduce) { .adv-node.open { animation: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .adv-node.open, .adv-banner, .adv-surprise.pop { animation: none; }
+  .adv-canvas, .adv-princess, .adv-banner.leaving { transition: none; }
+}
 .adv-page [hidden] { display: none !important; }
 .adv-surprise { margin: 6px 0 0; }

@@ -430,6 +430,48 @@
     return { error: null, storageError: res.error };
   }
 
+  // ---------- Estadísticas del personaje ----------
+  const demoStats = state === 'demo' ? [
+    { id: 'st-1', position: 0, icon: '❤️', label: 'Amor', value: 100 },
+    { id: 'st-2', position: 1, icon: '😄', label: 'Alegría', value: 95 },
+    { id: 'st-3', position: 2, icon: '⚔️', label: 'Valentía', value: 90 },
+    { id: 'st-4', position: 3, icon: '✨', label: 'Magia', value: 88 }
+  ] : null;
+
+  async function listStats() {
+    if (demoStats) return { data: demoStats.slice().sort((a, b) => a.position - b.position), error: null };
+    const { data, error } = await client.from('hero_stats').select('*').order('position', { ascending: true }).order('created_at', { ascending: true });
+    return { data: data || [], error };
+  }
+
+  async function addStat(payload) {
+    if (demoStats) {
+      const row = { id: `st-${uid().slice(0, 6)}`, ...payload };
+      demoStats.push(row);
+      return { data: row, error: null };
+    }
+    const { data, error } = await client.from('hero_stats').insert(payload).select().single();
+    return { data, error };
+  }
+
+  async function updateStat(id, payload) {
+    if (demoStats) { Object.assign(demoStats.find((o) => o.id === id) || {}, payload); return { error: null }; }
+    return client.from('hero_stats').update(payload).eq('id', id);
+  }
+
+  async function deleteStat(id) {
+    if (demoStats) { const i = demoStats.findIndex((o) => o.id === id); if (i >= 0) demoStats.splice(i, 1); return { error: null }; }
+    return client.from('hero_stats').delete().eq('id', id);
+  }
+
+  async function reorderStats(inNewOrder) {
+    const changed = inNewOrder.map((s, i) => ({ s, i })).filter(({ s, i }) => s.position !== i);
+    if (demoStats) { changed.forEach(({ s, i }) => { const d = demoStats.find((o) => o.id === s.id); if (d) d.position = i; }); return { error: null }; }
+    const results = await Promise.all(changed.map(({ s, i }) => client.from('hero_stats').update({ position: i }).eq('id', s.id)));
+    const failed = results.find((r) => r.error);
+    return { error: failed ? failed.error : null };
+  }
+
   // ---------- Sesión de administrador ----------
   async function getSession() {
     const { data } = await client.auth.getSession();
@@ -471,6 +513,7 @@
     listStations, saveStation, deleteStation, resetStations, regenerateToken, evidenceUrl,
     adventureFinal, getFinalConfig, saveFinalConfig,
     photoUrl, listPhotos, uploadPhoto, addPhoto, updatePhoto, reorderPhotos, deletePhoto,
+    listStats, addStat, updateStat, deleteStat, reorderStats,
     getSession, checkAdmin, signIn, signOut, onAuthChange
   };
 })();

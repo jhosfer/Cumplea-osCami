@@ -1,4 +1,4 @@
-// Mapa pixel-art ORIGINAL de la aventura y la princesa de pelo rosado.
+// Mapa pixel-art ORIGINAL de la aventura y movimiento del personaje.
 // Todo se dibuja con código (rectángulos de píxeles) sobre un lienzo pequeño
 // de 160 x 240 que el navegador amplía sin suavizar. Ningún dibujo viene de
 // otro juego ni de otro personaje.
@@ -252,49 +252,13 @@
     return L;
   }
 
-  // ---------- La princesa (personaje original, pelo rosado) ----------
-  const PALETTE = {
-    K: '#3a1d3f', P: '#ff6fae', H: '#ffb6d9', S: '#ffdcbf', E: '#3a1d3f',
-    B: '#ff9db1', M: '#d6456b', G: '#ffd23f', D: '#9a6bff', d: '#7a4fe0', W: '#ffffff'
-  };
-  const BODY = [
-    '.....G.GG.G.....',
-    '.....GGGGGG.....',
-    '....KPPPPPPK....',
-    '...KPPHHPPPPK...',
-    '..KPPPHHPPPPPK..',
-    '..KPPSSSSSSPPK..',
-    '..KPPSESSESPPK..',
-    '..KPPSBSSBSPPK..',
-    '..KPPSSMMSSPPK..',
-    '..KPP.SSSS.PPK..',
-    '..KPPDDSSDDPPK..',
-    '..KPDDDDDDDDPK..',
-    '..KPDWDDDDWDPK..',
-    '..KPGGGGGGGGPK..',
-    '.KPPDDDDDDDDPPK.',
-    '.KPDDDDDDDDDDPK.',
-    'KPPDDdDDDDdDDPPK',
-    'KPDDDDDDDDDDDDPK',
-    '.KDDDdDDDDdDDDK.',
-    '.KWWWWWWWWWWWWK.',
-    '..KKKKKKKKKKKK..'
-  ];
-  const FEET = [
-    '....KK....KK....',
-    '...KK.......KK..',
-    '.....KK..KK.....'
-  ];
-
+  // ---------- El personaje ----------
+  // El dibujo vive en js/avatar.js (piezas combinables que ella elige en
+  // personaje.html). Si no eligió nada, es la princesa de pelo rosado.
+  let looks = null;
   function paintPrincess(canvas, frame) {
-    const ctx = canvas.getContext('2d');
-    ctx.clearRect(0, 0, canvas.width, canvas.height);
-    BODY.concat([FEET[frame] || FEET[0]]).forEach((row, y) => {
-      for (let x = 0; x < row.length; x++) {
-        const ch = row[x];
-        if (ch !== '.') px(ctx, x, y, 1, 1, PALETTE[ch]);
-      }
-    });
+    if (!looks) looks = window.Avatar.sanitize(window.Avatar.load());
+    window.Avatar.paint(canvas, looks, frame);
   }
 
   // Maneja a la princesa sobre el mapa: ponerla, hacerla caminar, saltar y negar.
@@ -367,5 +331,8 @@
     return { place, walk, celebrate, shake };
   }
 
-  window.AdvMap = { W, H, layout, draw, createPrincess };
+  window.AdvMap = {
+    W, H, layout, draw, createPrincess,
+    px, rng, sprites: { cloud: drawCloud, tree: drawTree, castle: drawCastle, flower: drawFlower, bush: drawBush }
+  };
 })();

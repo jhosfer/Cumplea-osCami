@@ -224,6 +224,8 @@
     if (window.Api.state === 'demo') $('#demoNotice').hidden = false;
     if (window.Api.state === 'lib-error') { $('#libNotice').hidden = false; return; }
     if (!(await loadMap())) return;
+    const me = window.Avatar.load();
+    if (me.name) $('.adv-title').textContent = `La aventura de ${me.name}`;
     L = window.AdvMap.draw($('#advCanvas'), mapData.length);
     princess = window.AdvMap.createPrincess($('#advPrincess'));
     princess.place(nodePoint(lastCompleted()));

@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Mi personaje 🎨</title>
+  <meta name="theme-color" content="#8fd3ff">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src https://*.supabase.co; base-uri 'none'; form-action 'none'">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Nunito:wght@400;700;800&family=Press+Start+2P&display=swap">
+  <link rel="stylesheet" href="css/styles.css">
+  <link rel="stylesheet" href="css/menu.css">
+</head>
+<body class="menu-page char-page">
+  <header class="char-header">
+    <h1 class="menu-title">Mi personaje</h1>
+    <p class="char-sub">Elige cómo serás en la aventura</p>
+  </header>
+
+  <main class="char-main">
+    <section class="char-card" aria-label="Vista previa">
+      <div class="char-stage"><canvas id="charPreview" class="char-preview" aria-label="Tu personaje"></canvas></div>
+      <label class="char-name">Nombre de tu personaje
+        <input id="charName" maxlength="16" autocomplete="off" placeholder="Escríbelo aquí">
+      </label>
+      <p id="charSaved" class="char-saved" role="status" aria-live="polite"></p>
+      <div class="char-actions">
+        <button id="charRandom" class="btn secondary" type="button">🎲 Sorpréndeme</button>
+        <a class="btn" href="aventura.html">▶ Ir a la aventura</a>
+      </div>
+    </section>
+
+    <section class="char-card" aria-labelledby="optsTitle">
+      <h2 id="optsTitle" class="char-h">Apariencia</h2>
+      <div id="charOptions" class="char-options"></div>
+    </section>
+
+    <section id="statsCard" class="char-card" aria-labelledby="statsTitle" hidden>
+      <h2 id="statsTitle" class="char-h">Estadísticas</h2>
+      <ul id="statsList" class="stats-list"></ul>
+    </section>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="js/config.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/avatar.js"></script>
+  <script src="js/personaje.js"></script>
+  <script src="js/nav.js"></script>
+</body>
+</html>

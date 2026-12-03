@@ -39,10 +39,11 @@
   function pause() { paused = true; window.clearTimeout(pause.t); pause.t = window.setTimeout(() => { paused = false; }, 10000); }
 
   async function init() {
+    const empty = document.getElementById('noPhotos');
     const { data, error } = await window.Api.listPhotos();
-    if (error || !data || !data.length) return;
+    if (error || !data || !data.length) { if (empty) empty.hidden = false; return; }
     slides = data.map((p) => ({ caption: p.caption, url: window.Api.photoUrl(p.photo_path) })).filter((s) => s.url);
-    if (!slides.length) return;
+    if (!slides.length) { if (empty) empty.hidden = false; return; }
     slides.forEach((s, i) => {
       const fig = document.createElement('figure');
       fig.className = 'slide';

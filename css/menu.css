@@ -1,0 +1,68 @@
+/* Menú de inicio y personaje: aspecto de videojuego (pixel-art) */
+.menu-page {
+  --px-ink: #3a1d3f;
+  background: linear-gradient(180deg, #8fd3ff 0%, #c9ecff 55%, #ffe0ed 100%);
+  background-attachment: fixed;
+  min-height: 100vh;
+}
+.menu-page [hidden] { display: none !important; }
+.menu-main { max-width: 520px; margin: 0 auto; padding: 22px 14px 70px; text-align: center; }
+.menu-eyebrow { font-family: 'Press Start 2P', monospace; font-size: .56rem; line-height: 1.8; color: var(--px-ink); margin: 0 0 8px; }
+.menu-title { font-family: 'Press Start 2P', var(--font-display), monospace; font-weight: 400; font-size: clamp(.95rem, 4.6vw, 1.45rem); line-height: 1.6; color: #fff; text-shadow: 3px 3px 0 var(--px-ink); margin: 0 0 14px; overflow-wrap: anywhere; }
+
+.menu-scene { position: relative; width: 100%; max-width: 480px; margin: 0 auto; aspect-ratio: 160 / 120; border: 4px solid var(--px-ink); border-radius: 6px; overflow: hidden; box-shadow: 0 8px 0 #3a1d3f40; background: #7fcdfb; }
+.menu-canvas, .menu-avatar { image-rendering: pixelated; }
+.menu-canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.menu-avatar { position: absolute; left: 50%; top: 88%; width: 15%; height: auto; aspect-ratio: 16 / 22; transform: translate(-50%, -100%); animation: menuBob 1.1s steps(2, end) infinite; }
+.menu-name { font-family: 'Press Start 2P', monospace; font-size: .7rem; color: var(--px-ink); margin: 14px 0 0; overflow-wrap: anywhere; }
+
+.menu-list { display: grid; gap: 12px; margin: 22px auto 0; max-width: 360px; }
+.menu-item { position: relative; display: flex; align-items: center; gap: 10px; padding: 14px 16px; background: #fffdf5; color: var(--px-ink); border: 4px solid var(--px-ink); border-radius: 6px; box-shadow: 0 5px 0 var(--px-ink); text-decoration: none; font-family: 'Press Start 2P', monospace; font-size: .72rem; line-height: 1.5; text-align: left; transition: transform .08s, box-shadow .08s, background .08s; }
+.menu-cursor { visibility: hidden; color: #d6407f; flex: none; }
+.menu-label { flex: 1 1 auto; }
+.menu-item:hover, .menu-item:focus-visible { background: #fff0a8; transform: translateY(2px); box-shadow: 0 3px 0 var(--px-ink); outline: none; }
+.menu-item:hover .menu-cursor, .menu-item:focus-visible .menu-cursor { visibility: visible; animation: menuBlink .7s steps(2, end) infinite; }
+.menu-item:active { transform: translateY(5px); box-shadow: 0 0 0 var(--px-ink); }
+.menu-item:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+.menu-item.is-new { background: #ffe3f1; }
+.menu-tag { flex: none; background: #d6407f; color: #fff; font-size: .5rem; padding: 4px 6px; border-radius: 3px; animation: menuBlink 1s steps(2, end) infinite; }
+.menu-hint { font-weight: 800; color: var(--px-ink); margin: 16px auto 0; max-width: 340px; }
+
+@keyframes menuBob { 50% { transform: translate(-50%, calc(-100% - 2px)); } }
+@keyframes menuBlink { 50% { opacity: 0; } }
+
+/* ----- Personaje ----- */
+.char-header { text-align: center; padding: 18px 12px 0; }
+.char-sub { margin: 0; font-weight: 800; color: var(--px-ink); }
+.char-main { max-width: 560px; margin: 0 auto; padding: 14px 12px 50px; display: grid; gap: 16px; }
+.char-card { background: #fffdf5; border: 4px solid var(--px-ink); border-radius: 6px; box-shadow: 0 6px 0 #3a1d3f55; padding: 16px; }
+.char-h { font-family: 'Press Start 2P', monospace; font-weight: 400; font-size: .72rem; line-height: 1.6; color: var(--px-ink); margin: 0 0 12px; }
+.char-stage { display: grid; place-items: center; padding: 14px 0; border-radius: 4px; background: linear-gradient(180deg, #b0e2fd 0 62%, #6fcf4f 62% 100%); border: 3px solid var(--px-ink); }
+.char-preview { image-rendering: pixelated; width: 144px; height: auto; aspect-ratio: 16 / 22; animation: charBob 1.1s steps(2, end) infinite; }
+@keyframes charBob { 50% { transform: translateY(-4px); } }
+.char-name { display: grid; gap: 4px; margin: 14px 0 0; font-weight: 800; }
+.char-name input { font: inherit; padding: 10px 12px; border: 3px solid var(--px-ink); border-radius: 4px; background: #fff; color: var(--ink); }
+.char-saved { min-height: 1.4em; margin: 6px 0 0; font-weight: 800; color: var(--green); }
+.char-actions { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
+.char-options { display: grid; gap: 14px; }
+.char-label { font-weight: 800; margin: 0 0 6px; color: var(--px-ink); }
+.char-row { display: flex; flex-wrap: wrap; gap: 8px; }
+.opt { font: inherit; cursor: pointer; border: 3px solid var(--px-ink); background: #fff; color: var(--px-ink); border-radius: 4px; }
+.opt-swatch { width: 40px; height: 40px; padding: 0; }
+.opt-text { padding: 8px 12px; font-weight: 800; min-height: 40px; }
+.opt[aria-checked="true"] { outline: 4px solid #d6407f; outline-offset: 2px; background-clip: padding-box; }
+.opt-text[aria-checked="true"] { background: #fff0a8; }
+.opt:focus-visible { outline: 4px solid var(--purple); outline-offset: 2px; }
+
+.stats-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+.stat-head { display: flex; align-items: center; gap: 8px; margin-bottom: 4px; font-weight: 800; color: var(--px-ink); }
+.stat-icon { font-size: 1.15rem; }
+.stat-label { flex: 1 1 auto; }
+.stat-value { font-family: 'Press Start 2P', monospace; font-size: .62rem; }
+.stat-bar { height: 16px; background: #e9dfee; border: 3px solid var(--px-ink); border-radius: 3px; overflow: hidden; }
+.stat-fill { --v: 0; height: 100%; width: calc(var(--v) * 1%); background-color: #ff6fae; background-image: repeating-linear-gradient(90deg, transparent 0 8px, #ffffff66 8px 10px); transition: width .9s steps(12, end); }
+
+@media (prefers-reduced-motion: reduce) {
+  .menu-avatar, .char-preview, .menu-tag, .menu-item:hover .menu-cursor, .menu-item:focus-visible .menu-cursor { animation: none; }
+  .stat-fill { transition: none; }
+}

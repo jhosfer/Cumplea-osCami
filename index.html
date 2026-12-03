@@ -5,14 +5,14 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Un cumpleaños lleno de sorpresas 🎂</title>
   <meta name="description" content="Una página con sorpresas, mensajes y videos hechos con cariño para celebrar un cumpleaños.">
-  <meta name="theme-color" content="#ffe0ed">
+  <meta name="theme-color" content="#8fd3ff">
 
   <!-- Al compartir el link por WhatsApp. La URL de og:image debe ser absoluta
        para que WhatsApp la muestre. -->
   <meta property="og:type" content="website">
   <meta property="og:locale" content="es_CO">
   <meta property="og:title" content="Un cumpleaños lleno de sorpresas 🎂">
-  <meta property="og:description" content="Abre cada tarjeta y descubre una felicitación hecha con cariño.">
+  <meta property="og:description" content="Crea tu personaje y empieza la aventura.">
   <meta property="og:image" content="https://jhosfer.github.io/Cumplea-osCami/og-image.png">
   <meta name="twitter:card" content="summary_large_image">
 
@@ -22,46 +22,39 @@
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Nunito:wght@400;700;800&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Nunito:wght@400;700;800&family=Press+Start+2P&display=swap">
   <link rel="stylesheet" href="css/styles.css">
+  <link rel="stylesheet" href="css/menu.css">
 </head>
-<body>
+<body class="menu-page">
   <script src="js/legacy-redirect.js"></script>
-  <header class="hero">
-    <div class="balloons" aria-hidden="true">
-      <span>🎈</span><span>🎈</span><span>🎈</span><span>🎈</span><span>🎈</span>
-    </div>
-    <p class="eyebrow">✨ Una celebración hecha con cariño ✨</p>
-    <h1 id="heroTitle">¡Feliz cumpleaños! 🎂</h1>
-    <p class="hero-text">Pedacitos de felicidad, guardados especialmente para ti.</p>
-    <div class="hero-actions">
-      <a id="heroCta" class="btn" href="felicitaciones.html">💌 Ver felicitaciones</a>
-      <a id="heroAdv" class="btn secondary" href="aventura.html">🗺️ Ir a la aventura</a>
-    </div>
-  </header>
+  <main class="menu-main">
+    <p class="menu-eyebrow">✨ Una celebración hecha con cariño ✨</p>
+    <h1 id="heroTitle" class="menu-title">¡Feliz cumpleaños! 🎂</h1>
 
-  <main>
-    <section id="photoSlider" class="slider" hidden aria-label="Fotos">
-      <div class="slider-frame">
-        <div id="sliderTrack" class="slider-track" tabindex="0" aria-live="off"></div>
-        <button id="sliderPrev" class="slider-btn slider-prev" type="button" aria-label="Foto anterior">‹</button>
-        <button id="sliderNext" class="slider-btn slider-next" type="button" aria-label="Foto siguiente">›</button>
-      </div>
-      <p id="sliderCaption" class="slider-caption"></p>
-      <div id="sliderDots" class="slider-dots"></div>
-    </section>
+    <div class="menu-scene">
+      <canvas id="menuScene" class="menu-canvas" aria-hidden="true"></canvas>
+      <canvas id="menuAvatar" class="menu-avatar" aria-hidden="true"></canvas>
+    </div>
+    <p id="menuName" class="menu-name" hidden></p>
+
+    <nav class="menu-list" aria-label="Menú principal">
+      <a id="menuAdv" class="menu-item" href="aventura.html"><span class="menu-cursor" aria-hidden="true">▶</span><span class="menu-label">Comenzar aventura</span></a>
+      <a id="menuChar" class="menu-item" href="personaje.html"><span class="menu-cursor" aria-hidden="true">▶</span><span class="menu-label">Mi personaje</span></a>
+      <a id="menuMem" class="menu-item" href="recuerdos.html"><span class="menu-cursor" aria-hidden="true">▶</span><span class="menu-label">Recuerdos</span></a>
+    </nav>
+    <p id="menuHint" class="menu-hint" hidden></p>
   </main>
 
-  <footer>
-    <p>Hecho con mucho cariño 💗</p>
-    <a class="admin-dot" href="admin.html" aria-label="Administración" title="Administración">⚙️</a>
-  </footer>
+  <a class="admin-dot" href="admin.html" aria-label="Administración" title="Administración">⚙️</a>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="js/config.js"></script>
   <script src="js/api.js"></script>
+  <script src="js/avatar.js"></script>
+  <script src="js/aventura-mapa.js"></script>
   <script src="js/home.js"></script>
-  <script src="js/slider.js"></script>
+  <script src="js/menu.js"></script>
   <script src="js/nav.js"></script>
 </body>
 </html>

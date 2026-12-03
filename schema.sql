@@ -636,6 +636,39 @@ create policy home_photos_admin_write on public.home_photos
   using (public.is_admin()) with check (public.is_admin());
 
 
+-- ---------- PASO 5D · Estadísticas del personaje ----------
+-- La hoja de personaje que ve ella en personaje.html (Amor, Valentía, etc.).
+-- Verlas: cualquiera. Crearlas, editarlas y borrarlas: admins (admin-personaje.html).
+-- Valor de 0 a 100. Si la tabla está vacía se crean 4 de ejemplo para que las edites.
+
+create table if not exists public.hero_stats (
+  id          uuid primary key default gen_random_uuid(),
+  "position"  integer not null default 0,
+  icon        text not null default '⭐' check (char_length(icon) between 1 and 8),
+  label       text not null check (char_length(label) between 1 and 30),
+  value       integer not null default 50 check (value between 0 and 100),
+  created_at  timestamptz not null default now()
+);
+
+alter table public.hero_stats enable row level security;
+grant select on public.hero_stats to anon, authenticated;
+grant insert, update, delete on public.hero_stats to authenticated;
+
+drop policy if exists hero_stats_read on public.hero_stats;
+create policy hero_stats_read on public.hero_stats
+  for select to anon, authenticated using (true);
+
+drop policy if exists hero_stats_admin_write on public.hero_stats;
+create policy hero_stats_admin_write on public.hero_stats
+  for all to authenticated
+  using (public.is_admin()) with check (public.is_admin());
+
+insert into public.hero_stats ("position", icon, label, value)
+select v.position, v.icon, v.label, v.value
+from (values (0, '❤️', 'Amor', 100), (1, '😄', 'Alegría', 95), (2, '⚔️', 'Valentía', 90), (3, '✨', 'Magia', 88)) as v(position, icon, label, value)
+where not exists (select 1 from public.hero_stats);
+
+
 -- ---------- PASO 6 · Tu usuario como administrador ----------
 -- Hazlo DESPUÉS de crear el usuario en Authentication → Users.
 -- Cambia el correo por el tuyo (el mismo con el que creaste el usuario).

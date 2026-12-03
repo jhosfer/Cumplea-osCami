@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Administración · Personaje</title>
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://*.supabase.co; connect-src https://*.supabase.co; base-uri 'none'; form-action 'none'">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Nunito:wght@400;700;800&display=swap">
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body class="admin-page">
+  <header class="admin-header">
+    <h1>🎮 Personaje</h1>
+    <a href="index.html">← Ver el sitio</a>
+  </header>
+  <nav class="admin-tabs" aria-label="Secciones de administración">
+    <a href="admin.html">🎴 Tarjetas</a>
+    <a href="admin-aventura.html">🗺️ Aventura</a>
+    <a href="admin-fotos.html">📷 Fotos</a>
+    <a href="admin-personaje.html" aria-current="page">🎮 Personaje</a>
+  </nav>
+
+  <main class="admin-main">
+    <p id="configNotice" class="notice" hidden></p>
+
+    <section id="loginSection" class="panel" aria-labelledby="loginHeading">
+      <h2 id="loginHeading">Iniciar sesión</h2>
+      <p id="demoHint" class="notice" hidden>Modo demostración: los cambios solo viven mientras no cambies de página.</p>
+      <form id="loginForm" class="stack">
+        <label>Correo <input id="email" type="email" autocomplete="username" required></label>
+        <label>Contraseña <input id="password" type="password" autocomplete="current-password" required></label>
+        <button id="loginBtn" class="btn" type="submit">Entrar</button>
+      </form>
+    </section>
+
+    <section id="deniedSection" class="panel" hidden>
+      <h2>Sin permisos</h2>
+      <p>Tu usuario no está en la lista de administradores.</p>
+      <button id="deniedLogout" class="btn secondary" type="button">Cerrar sesión</button>
+    </section>
+
+    <section id="adminSection" hidden aria-labelledby="listHeading">
+      <div class="admin-toolbar">
+        <h2 id="listHeading">Estadísticas del personaje</h2>
+        <div class="admin-toolbar-actions">
+          <button id="addStat" class="btn add" type="button">＋ Añadir estadística</button>
+          <button id="logoutBtn" class="btn secondary" type="button">Cerrar sesión</button>
+        </div>
+      </div>
+      <p class="field-help">Es la hoja de personaje que ella ve en "Mi personaje". Cada estadística tiene un emoji, un nombre y un valor de 0 a 100. Los cambios se guardan al salir de cada campo.</p>
+      <ol id="statList" class="admin-list"></ol>
+    </section>
+
+    <p id="status" role="status" aria-live="polite"></p>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="js/config.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/admin-personaje.js"></script>
+</body>
+</html>

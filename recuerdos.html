@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Recuerdos 📷</title>
+  <meta name="theme-color" content="#ffe0ed">
+  <meta name="robots" content="noindex, nofollow">
+
+  <!-- Protección extra: solo se permite cargar lo que la página realmente usa. -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: https://*.supabase.co; media-src https://*.supabase.co; connect-src https://*.supabase.co; base-uri 'none'; form-action 'none'">
+
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Nunito:wght@400;700;800&display=swap">
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body class="guest-page">
+  <header class="hero hero-small">
+    <div class="balloons" aria-hidden="true">
+      <span>🎈</span><span>🎈</span><span>🎈</span><span>🎈</span><span>🎈</span>
+    </div>
+    <p class="eyebrow">✨ Momentos para guardar ✨</p>
+    <h1>Recuerdos 📷</h1>
+  </header>
+
+  <main>
+    <section id="photoSlider" class="slider" hidden aria-label="Fotos">
+      <div class="slider-frame">
+        <div id="sliderTrack" class="slider-track" tabindex="0" aria-live="off"></div>
+        <button id="sliderPrev" class="slider-btn slider-prev" type="button" aria-label="Foto anterior">‹</button>
+        <button id="sliderNext" class="slider-btn slider-next" type="button" aria-label="Foto siguiente">›</button>
+      </div>
+      <p id="sliderCaption" class="slider-caption"></p>
+      <div id="sliderDots" class="slider-dots"></div>
+    </section>
+    <p id="noPhotos" class="notice" hidden>Pronto habrá fotos aquí 📷</p>
+
+    <p class="all-link"><a class="btn" href="felicitaciones.html">💌 Ver felicitaciones</a></p>
+  </main>
+
+  <footer>
+    <p>Hecho con mucho cariño 💗</p>
+  </footer>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="js/config.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/slider.js"></script>
+  <script src="js/nav.js"></script>
+</body>
+</html>

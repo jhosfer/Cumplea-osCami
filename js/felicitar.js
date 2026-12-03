@@ -118,9 +118,20 @@
     if (window.Confetti) window.Confetti.burst(window.innerWidth / 2, window.innerHeight * 0.3, 110);
   }
 
+  // Marca en este navegador: quien ya envió su felicitación no vuelve a ver el formulario.
+  // (No es infalible: se salta con otro dispositivo o en incógnito; el admin aprueba todo igual.)
+  const SENT_KEY = 'birthday_guest_sent';
+  function alreadySent() {
+    try { return localStorage.getItem(SENT_KEY) === '1'; } catch (e) { return false; }
+  }
+  function markSent() {
+    try { localStorage.setItem(SENT_KEY, '1'); } catch (e) { /* sin almacenamiento: se ignora */ }
+  }
+
   async function onSubmit(event) {
     event.preventDefault();
     if (busy) return;
+    if (alreadySent()) { showThanks(); return; }
 
     if (trap.value) { showThanks(); return; }   // un robot llenó el campo oculto: se ignora en silencio
 
@@ -141,6 +152,7 @@
       counter.textContent = '0 / 500';
       fileInfo.textContent = '';
       say('');
+      markSent();
       showThanks();
     } catch (err) {
       console.error('submitGuest:', err);
@@ -168,11 +180,10 @@
     form.addEventListener('submit', onSubmit);
     fileEl.addEventListener('change', onFileChange);
     messageEl.addEventListener('input', () => { counter.textContent = `${messageEl.value.length} / 500`; });
-    $('#again').addEventListener('click', () => {
-      $('#thanksSection').hidden = true;
-      $('#formSection').hidden = false;
-      nameEl.focus();
-    });
+    if (alreadySent()) {
+      $('#formSection').hidden = true;
+      $('#thanksSection').hidden = false;
+    }
   }
 
   init();

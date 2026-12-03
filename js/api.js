@@ -220,8 +220,10 @@
     ['La última estación', 'Aquí empieza la sorpresa.', 'EJEMPLO: Hablo sin boca y escucho sin oídos. ¿Qué soy?', 'Lo oyes en las montañas.', ['eco'], 'Toma una foto donde estás.', '¡Completaste la aventura! 💗']
   ].map(([title, story, riddle, hint, answers, evidence_prompt, success_message], i) => ({
     id: `ds-${i + 1}`, position: i + 1, title, story, riddle, hint, answers, evidence_prompt, success_message,
+    pin: i === 1 ? 'luna' : '',                 // demo: la estación 2 pide PIN
     token: `demo-estacion-${i + 1}`, completed_at: null, evidence_path: null, created_at: new Date(1700000000000 + i * 1000).toISOString()
   })) : null;
+  const demoPinOk = (st, given) => !st.pin || (!!normalizeAnswer(given) && normalizeAnswer(given) === normalizeAnswer(st.pin));
 
   const stationsSorted = () => demoStations.slice().sort((a, b) => a.position - b.position);
   const demoUnlocked = (st) => demoStations.every((o) => o.position >= st.position || o.completed_at);
@@ -239,12 +241,14 @@
     return { data: data || [], error };
   }
 
-  // Abre una estación con el código de su QR. data.error: 'not_found' | 'locked'.
-  async function adventureOpen(token) {
+  // Abre una estación con el código de su QR (y su PIN, si tiene).
+  // data.error: 'not_found' | 'locked' | 'pin_required' | 'wrong_pin'.
+  async function adventureOpen(token, pin) {
     if (demoStations) {
       const st = demoStations.find((o) => o.token === token);
       if (!st) return { error: null, data: { error: 'not_found' } };
       if (!demoUnlocked(st)) return { error: null, data: { error: 'locked' } };
+      if (!demoPinOk(st, pin)) return { error: null, data: { error: pin ? 'wrong_pin' : 'pin_required', position: st.position } };
       const next = demoNext(st);
       return { error: null, data: {
         position: st.position, title: st.title, story: st.story, riddle: st.riddle, hint: st.hint,
@@ -254,17 +258,18 @@
         is_last: !next, total: demoStations.length
       } };
     }
-    const { data, error } = await client.rpc('adventure_open', { p_token: token });
+    const { data, error } = await client.rpc('adventure_open', { p_token: token, p_pin: pin || null });
     return { data, error };
   }
 
   // Envía la respuesta. Sin foto: solo la comprueba ('need_evidence' = correcta).
   // Con la ruta de la foto: si todo está bien, completa la estación.
-  async function adventureSubmit(token, answer, evidencePath) {
+  async function adventureSubmit(token, answer, evidencePath, pin) {
     if (demoStations) {
       const st = demoStations.find((o) => o.token === token);
       if (!st) return { error: null, data: { error: 'not_found' } };
       if (!demoUnlocked(st)) return { error: null, data: { error: 'locked' } };
+      if (!demoPinOk(st, pin)) return { error: null, data: { ok: false, error: 'pin_required' } };
       const next = demoNext(st);
       const result = (already) => ({ ok: true, already, success_message: st.success_message, next_token: next ? next.token : null, is_last: !next });
       if (st.completed_at) return { error: null, data: result(true) };
@@ -276,7 +281,7 @@
       st.evidence_path = evidencePath;
       return { error: null, data: result(false) };
     }
-    const { data, error } = await client.rpc('adventure_submit', { p_token: token, p_answer: answer, p_evidence: evidencePath || null });
+    const { data, error } = await client.rpc('adventure_submit', { p_token: token, p_answer: answer, p_evidence: evidencePath || null, p_pin: pin || null });
     return { data, error };
   }
 

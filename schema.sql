@@ -271,6 +271,11 @@ create table if not exists public.adventure_stations (
   created_at      timestamptz not null default now()
 );
 
+-- PIN opcional para ABRIR la estación (vacío = no pide PIN). Lo escribe el
+-- administrador y lo deja escondido en el lugar de la estación.
+alter table public.adventure_stations
+  add column if not exists pin text not null default '' check (char_length(pin) <= 30);
+
 alter table public.adventure_stations enable row level security;
 revoke all on public.adventure_stations from anon;
 grant select, insert, update, delete on public.adventure_stations to authenticated;
@@ -294,6 +299,18 @@ as $$
               'áàäâéèëêíìïîóòöôúùüûñç',
               'aaaaeeeeiiiioooouuuunc'),
     '[^a-z0-9]', '', 'g');
+$$;
+
+-- ¿El PIN escrito coincide con el de la estación? (sin PIN en la estación = siempre sí)
+create or replace function public.adventure_pin_ok(station_pin text, given text)
+returns boolean
+language sql
+immutable
+set search_path = ''
+as $$
+  select coalesce(station_pin, '') = ''
+      or (public.adventure_normalize(given) <> ''
+          and public.adventure_normalize(given) = public.adventure_normalize(station_pin));
 $$;
 
 -- ¿Ya completó todas las estaciones anteriores a esta posición?
@@ -347,10 +364,13 @@ $$;
 
 -- Abre una estación con el código de su QR. Si ya fue completada, entrega
 -- también el código de la siguiente (para volver a mostrar su QR).
-create or replace function public.adventure_open(p_token text)
+-- Las versiones anteriores (sin PIN) se borran para que no queden como puerta trasera.
+drop function if exists public.adventure_open(text);
+drop function if exists public.adventure_submit(text, text, text);
+
+create or replace function public.adventure_open(p_token text, p_pin text default null)
 returns jsonb
 language plpgsql
-stable
 security definer
 set search_path = ''
 as $$
@@ -363,6 +383,14 @@ begin
   if not found then return jsonb_build_object('error', 'not_found'); end if;
   if not public.adventure_unlocked(s."position") then
     return jsonb_build_object('error', 'locked');
+  end if;
+  -- Con PIN: sin él no se entrega nada de la estación (ni acertijo ni QR siguiente).
+  if not public.adventure_pin_ok(s.pin, p_pin) then
+    if coalesce(p_pin, '') = '' then
+      return jsonb_build_object('error', 'pin_required', 'position', s."position");
+    end if;
+    perform pg_sleep(0.8);                      -- frena los intentos a ciegas
+    return jsonb_build_object('error', 'wrong_pin', 'position', s."position");
   end if;
 
   select count(*) into total from public.adventure_stations;
@@ -389,7 +417,7 @@ $$;
 --   · Sin foto: solo comprueba la respuesta ("need_evidence" = es correcta).
 --   · Con foto: si la respuesta es correcta y la foto existe, completa la
 --     estación y entrega el código de la siguiente.
-create or replace function public.adventure_submit(p_token text, p_answer text, p_evidence text default null)
+create or replace function public.adventure_submit(p_token text, p_answer text, p_evidence text default null, p_pin text default null)
 returns jsonb
 language plpgsql
 security definer
@@ -404,6 +432,10 @@ begin
   if not found then return jsonb_build_object('error', 'not_found'); end if;
   if not public.adventure_unlocked(s."position") then
     return jsonb_build_object('error', 'locked');
+  end if;
+  if not public.adventure_pin_ok(s.pin, p_pin) then
+    if coalesce(p_pin, '') <> '' then perform pg_sleep(0.8); end if;
+    return jsonb_build_object('ok', false, 'error', 'pin_required');
   end if;
 
   select * into nxt from public.adventure_stations
@@ -448,11 +480,13 @@ end;
 $$;
 
 revoke all on function public.adventure_map() from public;
-revoke all on function public.adventure_open(text) from public;
-revoke all on function public.adventure_submit(text, text, text) from public;
+revoke all on function public.adventure_open(text, text) from public;
+revoke all on function public.adventure_submit(text, text, text, text) from public;
+revoke all on function public.adventure_pin_ok(text, text) from public;
 grant execute on function public.adventure_map() to anon, authenticated;
-grant execute on function public.adventure_open(text) to anon, authenticated;
-grant execute on function public.adventure_submit(text, text, text) to anon, authenticated;
+grant execute on function public.adventure_open(text, text) to anon, authenticated;
+grant execute on function public.adventure_submit(text, text, text, text) to anon, authenticated;
+grant execute on function public.adventure_pin_ok(text, text) to anon, authenticated;
 
 -- Bucket PRIVADO de evidencias (las fotos de la aventura no son públicas).
 -- Solo se puede subir con el código de una estación, dentro de su carpeta;

@@ -74,6 +74,10 @@
         <textarea id="fAnswers" maxlength="300" rows="3" required></textarea>
         <span class="field-help">No importan mayúsculas, tildes ni signos: "Reloj", "¡reloj!" y "RELOJ" valen igual.</span>
       </label>
+      <label>PIN para abrir la estación (opcional)
+        <input id="fPin" maxlength="30" autocomplete="off" placeholder="Ej. luna7">
+        <span class="field-help">Si lo pones, ella debe escribirlo antes de ver el acertijo. Déjalo escondido en el lugar de la estación. Mejor de 5 o más caracteres. Vacío = el QR abre directo.</span>
+      </label>
       <label>Pista (opcional) <input id="fHint" maxlength="200"></label>
       <label>¿Qué foto debe subir? <input id="fEvidence" maxlength="200" placeholder="Ej. Una foto con tu cosa favorita"></label>
       <label>Mensaje al completar <textarea id="fSuccess" maxlength="400" rows="2"></textarea></label>

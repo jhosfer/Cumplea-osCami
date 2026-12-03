@@ -24,7 +24,7 @@
   </header>
 
   <main class="adv-main">
-    <p id="demoNotice" class="notice" hidden>Modo demostración: nada se guarda de verdad. Códigos de prueba: demo-estacion-1 … demo-estacion-4.</p>
+    <p id="demoNotice" class="notice" hidden>Modo demostración: nada se guarda de verdad. Códigos de prueba: demo-estacion-1 … demo-estacion-4. La estación 2 pide PIN: luna.</p>
     <p id="libNotice" class="notice" hidden>No se pudo conectar con la base de datos. Revisa tu internet e inténtalo de nuevo.</p>
     <p id="advMessage" class="notice" hidden role="status"></p>
 
@@ -39,6 +39,19 @@
       <p class="adv-hint">Cada estación se abre escaneando su código QR.</p>
       <p id="advSurprise" class="adv-surprise" hidden><a class="btn" href="sorpresa.html">🎫 Ver tu sorpresa</a></p>
     </div>
+
+    <section id="advPin" class="panel adv-panel" hidden aria-labelledby="pinTitle">
+      <p id="pinStep" class="adv-step"></p>
+      <h2 id="pinTitle">🔒 Esta estación tiene un PIN</h2>
+      <p class="adv-story">Búscalo en el lugar de la estación y escríbelo para abrirla.</p>
+      <form id="pinForm" class="stack" novalidate>
+        <label>PIN
+          <input id="pinInput" maxlength="30" autocomplete="off" autocapitalize="none" required>
+        </label>
+        <p id="pinError" class="form-error" role="alert" hidden></p>
+        <button id="pinSend" class="btn" type="submit">Abrir estación</button>
+      </form>
+    </section>
 
     <section id="advStation" class="panel adv-panel" hidden aria-labelledby="stTitle">
       <p id="stNumber" class="adv-step"></p>

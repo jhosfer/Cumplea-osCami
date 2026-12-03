@@ -46,6 +46,7 @@
       info.append(el('span', 'admin-item-name', `${st.position}. ${st.title}`));
       info.append(el('span', 'admin-item-msg', `Acertijo: ${st.riddle}`));
       info.append(el('span', 'admin-item-video', `Respuestas: ${answersOf(st)}`));
+      info.append(el('span', 'admin-item-video', st.pin ? `🔒 PIN para abrirla: ${st.pin}` : '🔓 Sin PIN (el QR abre directo)'));
       info.append(el('span', 'admin-item-video', st.completed_at
         ? `✅ Completada ${new Date(st.completed_at).toLocaleString('es-CO')}`
         : '⏳ Sin completar'));
@@ -116,6 +117,7 @@
     $('#fStory').value = st ? st.story || '' : '';
     $('#fRiddle').value = st ? st.riddle || '' : '';
     $('#fAnswers').value = st ? (st.answers || []).join('\n') : '';
+    $('#fPin').value = st ? st.pin || '' : '';
     $('#fHint').value = st ? st.hint || '' : '';
     $('#fEvidence').value = st ? st.evidence_prompt || '' : '';
     $('#fSuccess').value = st ? st.success_message || '' : '';
@@ -128,7 +130,7 @@
     const answers = $('#fAnswers').value.split('\n').map((a) => a.trim()).filter(Boolean);
     const payload = {
       title: $('#fTitle').value.trim(), story: $('#fStory').value.trim(), riddle: $('#fRiddle').value.trim(),
-      hint: $('#fHint').value.trim(), answers, evidence_prompt: $('#fEvidence').value.trim() || 'Sube una foto como evidencia.',
+      pin: $('#fPin').value.trim(), hint: $('#fHint').value.trim(), answers, evidence_prompt: $('#fEvidence').value.trim() || 'Sube una foto como evidencia.',
       success_message: $('#fSuccess').value.trim() || '¡Muy bien! Estación completada.'
     };
     if (!payload.title || !payload.riddle) { say('Falta el título o el acertijo.', 'error'); return; }

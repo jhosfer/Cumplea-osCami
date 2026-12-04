@@ -80,9 +80,16 @@
       <label>Dedicatoria
         <textarea id="cardMessage" maxlength="500" rows="4" placeholder="Escribe unas palabras…"></textarea>
       </label>
-      <label>Video (opcional)
-        <input id="cardVideo" type="file" accept="video/mp4,video/webm,video/quicktime">
-        <span class="field-help">MP4, WebM o MOV · máximo 50 MB. Mejor si dura menos de un minuto.</span>
+      <label>Foto o video (opcional)
+        <input id="cardVideo" type="file" accept="image/*,video/mp4,video/webm,video/quicktime">
+        <span class="field-help">Foto (JPG, PNG; se reduce sola) o video MP4, WebM o MOV · máximo 25 MB. Mejor si el video dura menos de un minuto.</span>
+      </label>
+      <label>Si es una foto, ¿dónde se muestra?
+        <select id="cardPhotoUse">
+          <option value="card">En la tarjeta</option>
+          <option value="carousel">En el carrusel de la portada</option>
+          <option value="none">No mostrarla</option>
+        </select>
       </label>
       <p id="currentVideo" class="field-help"></p>
       <label id="removeVideoRow" class="check" hidden>

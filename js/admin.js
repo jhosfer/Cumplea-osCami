@@ -23,6 +23,28 @@
 
   const MAX_BYTES = (cfg.MAX_VIDEO_MB || 50) * 1024 * 1024;
   const ALLOWED_TYPES = ['video/mp4', 'video/webm', 'video/quicktime'];
+  const MAX_IMAGE_INPUT_BYTES = 40 * 1024 * 1024;   // fotos originales: se reducen antes de subir
+  const MAX_SIDE = 1600;
+  const isImageFile = (f) => !!f && (f.type || '').startsWith('image/');
+
+  // Reduce la foto en el navegador (lado largo 1600 px, JPG) para que pese poco.
+  async function shrinkImage(file) {
+    let source;
+    try { source = await createImageBitmap(file, { imageOrientation: 'from-image' }); }
+    catch (e) { source = await createImageBitmap(file); }
+    const scale = Math.min(1, MAX_SIDE / Math.max(source.width, source.height));
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.max(1, Math.round(source.width * scale));
+    canvas.height = Math.max(1, Math.round(source.height * scale));
+    const ctx = canvas.getContext('2d');
+    ctx.fillStyle = '#fff';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.drawImage(source, 0, 0, canvas.width, canvas.height);
+    if (source.close) source.close();
+    const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.85));
+    if (!blob) throw new Error('No pude leer esa foto. Prueba con otra (JPG o PNG).');
+    return new File([blob], 'foto.jpg', { type: 'image/jpeg' });
+  }
 
   let cards = [];          // tarjetas aprobadas (las que ve el público)
   let pending = [];        // felicitaciones de invitados por aprobar
@@ -296,16 +318,18 @@
     $('#cardTitle').value = card ? card.title : '';
     $('#cardName').value = card ? card.name : '';
     $('#cardMessage').value = card ? card.message : '';
+    $('#cardPhotoUse').value = (card && card.photo_use) || 'card';
     const hasVideo = !!(card && card.video_path);
     removeVideoRow.hidden = !hasVideo;
-    currentVideoEl.textContent = hasVideo ? 'Esta tarjeta ya tiene un archivo (video o foto). Si subes un video, lo reemplaza.' : '';
+    currentVideoEl.textContent = hasVideo ? 'Esta tarjeta ya tiene un archivo (video o foto). Si subes otro archivo, lo reemplaza.' : '';
     dialog.showModal();
     $('#cardTitle').focus();
   }
 
   function validateVideo(file) {
     if (!file) return null;
-    if (!ALLOWED_TYPES.includes(file.type)) return 'El video debe ser MP4, WebM o MOV.';
+    if (isImageFile(file)) return file.size > MAX_IMAGE_INPUT_BYTES ? 'Esa foto es demasiado pesada. Prueba con otra.' : null;
+    if (!ALLOWED_TYPES.includes(file.type)) return 'Sube una foto (JPG, PNG) o un video MP4, WebM o MOV.';
     if (file.size > MAX_BYTES) return `El video pesa más de ${cfg.MAX_VIDEO_MB || 50} MB. Comprímelo o recórtalo.`;
     return null;
   }
@@ -320,7 +344,7 @@
     if (videoProblem) { say(videoProblem, 'error'); return; }
 
     setBusy(true);
-    say(file ? 'Subiendo video… puede tardar un poco.' : 'Guardando…');
+    say(file ? (isImageFile(file) ? 'Subiendo foto…' : 'Subiendo video… puede tardar un poco.') : 'Guardando…');
 
     let newPath = null;     // video recién subido (por si hay que deshacerlo)
     let oldPathToRemove = null;
@@ -328,7 +352,9 @@
       let videoPath = editing ? editing.video_path : null;
 
       if (file) {
-        const up = await Api.uploadVideo(file);
+        const up = isImageFile(file)
+          ? await Api.uploadCardPhoto(await shrinkImage(file))
+          : await Api.uploadVideo(file);
         if (up.error) throw up.error;
         newPath = up.path;
         oldPathToRemove = videoPath;
@@ -343,9 +369,11 @@
         name: $('#cardName').value.trim(),
         message: $('#cardMessage').value.trim(),
         video_path: videoPath,
-        // Lo que subes aquí es siempre video; si no cambió el archivo, se conserva su tipo.
-        media_type: file ? 'video' : (videoPath ? ((editing && editing.media_type) || 'video') : null)
+        // Foto o video; si no cambió el archivo, se conserva su tipo.
+        media_type: file ? (isImageFile(file) ? 'image' : 'video') : (videoPath ? ((editing && editing.media_type) || 'video') : null)
       };
+      // Dónde se muestra la foto (solo aplica si el archivo es una foto).
+      if (payload.media_type === 'image') payload.photo_use = $('#cardPhotoUse').value;
       const position = cards.length ? Math.max(...cards.map((c) => c.position || 0)) + 1 : 0;
       const result = editing
         ? await Api.updateCard(editing.id, payload)

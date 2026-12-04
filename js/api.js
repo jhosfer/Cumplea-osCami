@@ -164,6 +164,17 @@
     return client.storage.from(bucket).getPublicUrl(name).data.publicUrl;
   }
 
+  // Foto de una tarjeta oficial: va al bucket de felicitaciones (acepta imágenes y
+  // el admin puede subir y borrar). Se guarda como "felicitaciones/<archivo>".
+  async function uploadCardPhoto(file) {
+    if (mem) return { path: 'demo.jpg', error: null };
+    const name = `${uid()}.${fileExtension(file, 'jpg')}`;
+    const { error } = await client.storage
+      .from(GUEST_BUCKET)
+      .upload(name, file, { contentType: file.type || undefined, upsert: false });
+    return { path: `${GUEST_BUCKET}/${name}`, error };
+  }
+
   // Subida del administrador (tarjetas oficiales).
   async function uploadVideo(file) {
     if (mem) return { path: 'demo.mp4', error: null };
@@ -526,7 +537,7 @@
 
   window.Api = {
     state, demoCards, getCard, listCards, listAllCards, insertCard, updateCard, approveCard, listGuestPhotos, deleteCard, reorder,
-    videoUrl, uploadVideo, removeVideo, submitGuest,
+    videoUrl, uploadVideo, uploadCardPhoto, removeVideo, submitGuest,
     adventureMap, adventureOpen, adventureSubmit, adventureUpload,
     listStations, saveStation, deleteStation, resetStations, regenerateToken, evidenceUrl,
     adventureFinal, getFinalConfig, saveFinalConfig,

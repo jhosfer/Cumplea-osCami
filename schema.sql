@@ -827,6 +827,29 @@ alter table public.birthday_cards
   check (photo_use in ('card', 'carousel', 'none'));
 
 
+-- ---------- PASO 5G · Invitados: solo fotos (sin videos) ----------
+-- El bucket de las felicitaciones deja de aceptar videos (y los archivos pesan
+-- menos: las fotos ya se reducen en el celular). Los videos que ya se habían
+-- subido siguen viéndose. Además, un invitado solo puede crear tarjetas con foto.
+update storage.buckets
+   set file_size_limit    = 10485760,
+       allowed_mime_types = array['image/jpeg', 'image/png', 'image/webp']
+ where id = 'felicitaciones';
+
+drop policy if exists "cards_insert_guest" on public.birthday_cards;
+create policy "cards_insert_guest"
+  on public.birthday_cards for insert
+  to anon, authenticated
+  with check (
+    approved = false
+    and "position" = 0
+    and (
+      (video_path is null and media_type is null)
+      or (video_path like 'felicitaciones/%' and media_type = 'image')
+    )
+  );
+
+
 -- ---------- PASO 6 · Tu usuario como administrador ----------
 -- Hazlo DESPUÉS de crear el usuario en Authentication → Users.
 -- Cambia el correo por el tuyo (el mismo con el que creaste el usuario).

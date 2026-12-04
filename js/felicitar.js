@@ -1,5 +1,4 @@
-// Página para invitados: escriben un mensaje y suben (opcional) una foto o un
-// video. Todo entra como "pendiente" hasta que el administrador lo apruebe.
+// Página para invitados: escriben un mensaje y suben (opcional) una foto. Todo entra como "pendiente" hasta que el administrador lo apruebe.
 (function () {
   const cfg = window.APP_CONFIG;
   const $ = (selector) => document.querySelector(selector);
@@ -14,11 +13,8 @@
   const statusEl = $('#gStatus');
   const counter = $('#gCounter');
 
-  // Debe coincidir con el límite del bucket "felicitaciones" en schema.sql (25 MB).
-  const MAX_VIDEO_BYTES = 25 * 1024 * 1024;
   const MAX_IMAGE_INPUT_BYTES = 40 * 1024 * 1024;   // fotos originales: se reducen antes de enviar
   const MAX_SIDE = 1600;                             // lado más largo de la foto ya reducida
-  const VIDEO_BY_EXTENSION = { mp4: 'video/mp4', webm: 'video/webm', mov: 'video/quicktime' };
 
   let busy = false;
 
@@ -37,7 +33,7 @@
     const name = (fromUrl || cfg.HONOREE_NAME || '').trim().slice(0, 40);
     if (!name) return;
     $('#guestTitle').textContent = `Felicita a ${name} 💌`;
-    $('#guestIntro').textContent = `Escribe unas palabras para ${name} y, si quieres, suma una foto o un video. Quedará guardado en el mural de cumpleaños.`;
+    $('#guestIntro').textContent = `Escribe unas palabras para ${name} y, si quieres, suma una foto. Quedará guardado en el mural de cumpleaños.`;
     document.title = `Felicita a ${name} 💌`;
   }
 
@@ -78,35 +74,26 @@
     return new File([blob], 'foto.jpg', { type: 'image/jpeg' });
   }
 
-  // Devuelve el archivo listo para enviar, o lanza un error con un motivo claro.
+  // Devuelve la foto lista para enviar, o lanza un error con un motivo claro.
   async function prepareFile(file) {
-    const extension = (file.name.split('.').pop() || '').toLowerCase();
-    const type = file.type || VIDEO_BY_EXTENSION[extension] || '';
-
-    if (type.startsWith('image/')) {
-      if (file.size > MAX_IMAGE_INPUT_BYTES) throw new Error('FOTO_ENORME');
-      try {
-        return await shrinkImage(file);
-      } catch (err) {
-        throw new Error('IMAGEN_ILEGIBLE');
-      }
+    const type = file.type || '';
+    if (!type.startsWith('image/')) throw new Error('FORMATO');   // los videos ya no se aceptan
+    if (file.size > MAX_IMAGE_INPUT_BYTES) throw new Error('FOTO_ENORME');
+    try {
+      return await shrinkImage(file);
+    } catch (err) {
+      throw new Error('IMAGEN_ILEGIBLE');
     }
-    if (Object.values(VIDEO_BY_EXTENSION).includes(type)) {
-      if (file.size > MAX_VIDEO_BYTES) throw new Error('VIDEO_GRANDE');
-      return file.type ? file : new File([file], file.name, { type });
-    }
-    throw new Error('FORMATO');
   }
 
   function friendlyError(err) {
     const text = (err && (err.message || err.error_description)) || String(err);
     if (/IMAGEN_ILEGIBLE/.test(text)) return 'No pude leer esa foto. Prueba con otra (JPG o PNG).';
     if (/FOTO_ENORME/.test(text)) return 'Esa foto es demasiado pesada. Prueba con otra.';
-    if (/VIDEO_GRANDE/.test(text)) return 'El video pesa más de 25 MB. Grábalo en calidad baja o recórtalo.';
-    if (/FORMATO/.test(text)) return 'Ese formato no sirve. Usa una foto (JPG, PNG) o un video (MP4, WebM, MOV).';
+    if (/FORMATO/.test(text)) return 'Solo se pueden enviar fotos (JPG o PNG), no videos.';
     if (/cupo_pendientes_lleno/.test(text)) return 'Hay muchas felicitaciones esperando aprobación. Inténtalo de nuevo en un rato.';
-    if (/exceeded the maximum allowed size|too large|payload/i.test(text)) return 'El archivo es demasiado pesado (máximo 25 MB).';
-    if (/mime type/i.test(text)) return 'Ese formato no está permitido. Usa JPG, PNG, MP4, WebM o MOV.';
+    if (/exceeded the maximum allowed size|too large|payload/i.test(text)) return 'La foto es demasiado pesada. Prueba con otra.';
+    if (/mime type/i.test(text)) return 'Ese formato no está permitido. Usa una foto JPG o PNG.';
     return 'No se pudo enviar. Revisa tu conexión e inténtalo de nuevo.';
   }
 
@@ -139,11 +126,11 @@
     const message = messageEl.value.trim();
     const file = fileEl.files[0] || null;
     if (!name) { say('Escribe tu nombre para saber quién felicita 💗', 'error'); nameEl.focus(); return; }
-    if (!message && !file) { say('Escribe un mensaje o agrega una foto o un video.', 'error'); messageEl.focus(); return; }
+    if (!message && !file) { say('Escribe un mensaje o agrega una foto.', 'error'); messageEl.focus(); return; }
 
     busy = true;
     submitBtn.disabled = true;
-    say(file ? 'Enviando… los videos pueden tardar un poco, no cierres la página.' : 'Enviando…');
+    say(file ? 'Enviando tu foto… no cierres la página.' : 'Enviando…');
     try {
       const ready = file ? await prepareFile(file) : null;
       const { error } = await Api.submitGuest({ name, message, file: ready });

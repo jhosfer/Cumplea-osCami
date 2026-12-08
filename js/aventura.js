@@ -2,10 +2,8 @@
 (function () {
   const cfg = window.APP_CONFIG;
   const $ = (s) => document.querySelector(s);
-  const MAX_SIDE = 1600;
-  const MAX_INPUT_BYTES = 40 * 1024 * 1024;
 
-  const token = (new URLSearchParams(window.location.search).get('e') || '').trim().slice(0, 100);
+  let token = '';          // código interno de la estación abierta (llega al escribir su PIN)
   let L = null;            // distribución del mapa
   let princess = null;
   let mapData = [];
@@ -33,40 +31,6 @@
   }
 
   // ---------- Foto ----------
-  async function decodeImage(file) {
-    if (window.createImageBitmap) {
-      try { return await createImageBitmap(file, { imageOrientation: 'from-image' }); } catch (e) { /* otra forma */ }
-      try { return await createImageBitmap(file); } catch (e) { /* otra forma */ }
-    }
-    const url = URL.createObjectURL(file);
-    try {
-      return await new Promise((resolve, reject) => {
-        const img = new Image();
-        img.onload = () => resolve(img);
-        img.onerror = reject;
-        img.src = url;
-      });
-    } finally { URL.revokeObjectURL(url); }
-  }
-
-  async function shrinkImage(file) {
-    const source = await decodeImage(file);
-    const w = source.naturalWidth || source.width;
-    const h = source.naturalHeight || source.height;
-    const scale = Math.min(1, MAX_SIDE / Math.max(w, h));
-    const canvas = document.createElement('canvas');
-    canvas.width = Math.max(1, Math.round(w * scale));
-    canvas.height = Math.max(1, Math.round(h * scale));
-    const ctx = canvas.getContext('2d');
-    ctx.fillStyle = '#fff';
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
-    ctx.drawImage(source, 0, 0, canvas.width, canvas.height);
-    if (source.close) source.close();
-    const blob = await new Promise((res) => canvas.toBlob(res, 'image/jpeg', 0.85));
-    if (!blob) throw new Error('IMAGEN_ILEGIBLE');
-    return new File([blob], 'foto.jpg', { type: 'image/jpeg' });
-  }
-
   // ---------- Mapa ----------
   function nodePoint(position) {
     return position <= 0 ? L.start : L.nodes[position - 1];
@@ -165,14 +129,9 @@
     const fin = $('#stFinale');
     next.hidden = true;
     fin.hidden = true;
-    if (res.next_token) {
-      const link = window.QR.stationLink(res.next_token);
-      window.QR.render($('#stQr'), link, { size: 320 });
-      $('#stNextLink').href = link;
-      next.hidden = false;
-    } else if (res.is_last) {
-      fin.hidden = false;
-    }
+    if (res.is_last) fin.hidden = false;
+    else next.hidden = false;
+    $('#advPin').hidden = !!res.is_last;     // para abrir la siguiente estación con su PIN
   }
 
   // ---- Juego contra la casa (solo estación 1): carta al azar vs. la baraja física de los invitados ----
@@ -209,6 +168,7 @@
 
   function showStation(data) {
     current = { token, ...data };
+    $('#advPin').hidden = true;
     $('#advStation').hidden = false;
     $('#stNumber').textContent = `Estación ${data.position} de ${data.total || mapData.length}`;
     $('#stTitle').textContent = data.title || '';
@@ -219,43 +179,28 @@
     const hint = $('#stHint');
     hint.textContent = data.hint ? `Pista: ${data.hint}` : '';
     hint.hidden = !data.hint;
-    $('#stEvidenceLabel').textContent = data.evidence_prompt || 'Foto de evidencia';
     form.hidden = !!data.completed;
     $('#stDone').hidden = true;
     if (data.completed) showDone(data);
     document.title = `${data.title || 'Estación'} · La aventura`;
   }
 
-  // El PIN que ya escribió bien se recuerda en este celular, para que al recargar no lo pida otra vez.
-  const pinKey = () => `adv_pin_${token}`;
-  function savedPin() { try { return localStorage.getItem(pinKey()) || ''; } catch (e) { return ''; } }
-  function savePin(v) { try { if (v) localStorage.setItem(pinKey(), v); else localStorage.removeItem(pinKey()); } catch (e) { /* sin almacenamiento */ } }
-
-  function showPinGate(position, wrong) {
-    $('#advStation').hidden = true;
-    $('#advPin').hidden = false;
-    $('#pinStep').textContent = position ? `Estación ${position}` : '';
+  // ---------- Abrir una estación con su PIN ----------
+  function pinError(text) {
     const err = $('#pinError');
-    err.textContent = wrong ? 'Ese PIN no es. Búscalo bien en el lugar y prueba otra vez. 🔎' : '';
-    err.hidden = !wrong;
-    $('#pinInput').focus({ preventScroll: true });
-    $('#advPin').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    err.textContent = text || '';
+    err.hidden = !text;
   }
 
-  // Abre la estación del QR. Devuelve true si se abrió.
-  async function openStation(pinValue, fromGate) {
-    const { data, error } = await window.Api.adventureOpen(token, pinValue || null);
-    if (error || !data) { note('No se pudo abrir la estación. Inténtalo de nuevo.', 'error'); return false; }
-    if (data.error === 'not_found') { note('Este código QR no es válido. 🤔'); return false; }
-    if (data.error === 'locked') { note('Todavía no puedes abrir esta estación: primero completa la anterior. 🔒'); return false; }
-    if (data.error === 'pin_required' || data.error === 'wrong_pin') {
-      if (data.error === 'wrong_pin' || pinValue) savePin('');
-      showPinGate(data.position, !!fromGate && data.error === 'wrong_pin');
-      return false;
-    }
-    pin = pinValue || '';
-    if (pin) savePin(pin);
-    $('#advPin').hidden = true;
+  async function openByPin(value) {
+    const { data, error } = await window.Api.adventureOpenPin(value);
+    if (error || !data) { pinError('No se pudo abrir. Revisa tu internet e inténtalo de nuevo.'); return false; }
+    if (data.error === 'wrong_pin') { pinError('Ese PIN no abre ninguna estación. Revísalo bien y prueba otra vez. 🔎'); return false; }
+    if (data.error === 'locked') { pinError('Ese PIN es de una estación que aún no puedes abrir: primero completa la anterior. 🔒'); return false; }
+    pinError('');
+    token = data.token;
+    pin = value;
+    $('#pinInput').value = '';
     showStation(data);
     const pos = data.position;
     const from = data.completed ? pos : pos - 1;
@@ -263,11 +208,6 @@
     if (!data.completed) await princess.walk(routeBetween(pos - 1, pos));
     $('#advStation').scrollIntoView({ behavior: 'smooth', block: 'start' });
     return true;
-  }
-
-  async function openFromUrl() {
-    if (!token) return;
-    await openStation(savedPin(), false);
   }
 
   async function onPinSubmit(ev) {
@@ -278,26 +218,16 @@
     busy = true;
     const btn = $('#pinSend');
     btn.disabled = true;
-    try { await openStation(value, true); } finally { busy = false; btn.disabled = false; }
+    try { await openByPin(value); } finally { busy = false; btn.disabled = false; }
   }
 
   // ---------- Envío ----------
-  const REASONS = {
-    FOTO_ENORME: 'Esa foto es demasiado pesada. Prueba con otra.',
-    IMAGEN_ILEGIBLE: 'No pude leer esa foto. Prueba con otra.',
-    FORMATO: 'Sube una foto (JPG, PNG, WebP).'
-  };
-
   async function onSubmit(ev) {
     ev.preventDefault();
     if (busy || !current) return;
     formError('');
     const answer = $('#stAnswer').value.trim();
-    const file = $('#stPhoto').files[0];
     if (!answer) { formError('Escribe tu respuesta.'); return; }
-    if (!file) { formError('Falta la foto de evidencia.'); return; }
-    if (file.type && !file.type.startsWith('image/')) { formError(REASONS.FORMATO); return; }
-    if (file.size > MAX_INPUT_BYTES) { formError(REASONS.FOTO_ENORME); return; }
 
     busy = true;
     sendBtn.disabled = true;
@@ -308,20 +238,10 @@
       const d1 = first.data;
       if (d1.error === 'wrong_answer') { formError('Mmm, esa no es la respuesta. ¡Inténtalo otra vez! 🤔'); await princess.shake(); return; }
       if (d1.error === 'locked' || d1.error === 'not_found') { formError('Esta estación ya no está disponible.'); return; }
-      if (d1.error === 'pin_required') { savePin(''); formError('Falta el PIN de esta estación. Recarga la página e inténtalo de nuevo.'); return; }
+      if (d1.error === 'pin_required') { formError('Vuelve a escribir el PIN de la estación para continuar.'); return; }
+      if (!d1.ok) { formError('No se pudo guardar. Inténtalo otra vez.'); return; }
 
-      let result = d1;
-      if (d1.error === 'need_evidence') {
-        let photo;
-        try { photo = await shrinkImage(file); } catch (e) { formError(REASONS.IMAGEN_ILEGIBLE); return; }
-        const up = await window.Api.adventureUpload(current.token, photo);
-        if (up.error) throw new Error('SUBIDA');
-        const second = await window.Api.adventureSubmit(current.token, answer, up.path, pin);
-        if (second.error || !second.data) throw new Error('RED');
-        result = second.data;
-        if (!result.ok) { formError('No se pudo guardar la foto. Inténtalo otra vez.'); return; }
-      }
-
+      const result = d1;
       showDone(result);
       const finishing = !!result.is_last && !result.already && !!life;
       if (finishing) { arrivalPending = true; $('#stFinale').hidden = true; }
@@ -362,7 +282,7 @@
     $('#stReveal').addEventListener('click', revealHouse);
     $('#stAgain').addEventListener('click', () => paintHouse(null));
     $('#pinForm').addEventListener('submit', onPinSubmit);
-    await openFromUrl();
+    $('#advPin').hidden = false;
   }
 
   init();

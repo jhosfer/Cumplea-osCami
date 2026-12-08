@@ -25,7 +25,7 @@
   </header>
 
   <main class="adv-main">
-    <p id="demoNotice" class="notice" hidden>Modo demostración: nada se guarda de verdad. Códigos de prueba: demo-estacion-1 … demo-estacion-4. La estación 2 pide PIN: luna.</p>
+    <p id="demoNotice" class="notice" hidden>Modo demostración: nada se guarda de verdad. PINs de prueba: sol, luna, estrella y castillo (en ese orden).</p>
     <p id="libNotice" class="notice" hidden>No se pudo conectar con la base de datos. Revisa tu internet e inténtalo de nuevo.</p>
     <p id="advMessage" class="notice" hidden role="status"></p>
 
@@ -37,14 +37,13 @@
         <div id="advNodes" class="adv-nodes"></div>
         <p id="advBanner" class="adv-banner" hidden role="status">👑 ¡Llegaste al castillo! 👑</p>
       </div>
-      <p class="adv-hint">Cada estación se abre escaneando su código QR.</p>
+      <p class="adv-hint">Cada estación se abre escribiendo su PIN.</p>
       <p id="advSurprise" class="adv-surprise" hidden><a class="btn" href="sorpresa.html">🎫 Ver tu sorpresa</a></p>
     </div>
 
     <section id="advPin" class="panel adv-panel" hidden aria-labelledby="pinTitle">
-      <p id="pinStep" class="adv-step"></p>
-      <h2 id="pinTitle">🔒 Esta estación tiene un PIN</h2>
-      <p class="adv-story">Búscalo en el lugar de la estación y escríbelo para abrirla.</p>
+      <h2 id="pinTitle">🔑 Escribe el PIN de la estación</h2>
+      <p class="adv-story">Cada estación tiene un PIN escondido. Encuéntralo y escríbelo para abrirla.</p>
       <form id="pinForm" class="stack" novalidate>
         <label>PIN
           <input id="pinInput" maxlength="30" autocomplete="off" autocapitalize="none" required>
@@ -75,10 +74,6 @@
         <label>Tu respuesta
           <input id="stAnswer" maxlength="80" autocomplete="off" autocapitalize="none" required>
         </label>
-        <label>
-          <span id="stEvidenceLabel">Foto de evidencia</span>
-          <input id="stPhoto" type="file" accept="image/*" required>
-        </label>
         <p id="stFormError" class="form-error" role="alert" hidden></p>
         <button id="stSend" class="btn" type="submit">Enviar respuesta</button>
       </form>
@@ -86,9 +81,7 @@
       <div id="stDone" class="adv-done" hidden>
         <p id="stSuccess" class="adv-success"></p>
         <div id="stNext" hidden>
-          <p class="adv-small">Este es el código QR de la siguiente estación:</p>
-          <canvas id="stQr" class="adv-qr" aria-label="Código QR de la siguiente estación"></canvas>
-          <p><a id="stNextLink" class="btn secondary" href="#">Abrir la siguiente estación</a></p>
+          <p class="adv-small">Ahora busca el PIN de la siguiente estación y escríbelo aquí abajo. 🔑</p>
         </div>
         <div id="stFinale" hidden>
           <p class="adv-finale">👑 ¡Llegaste al castillo! 👑</p>

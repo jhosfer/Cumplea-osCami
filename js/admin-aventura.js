@@ -60,11 +60,8 @@
         b.addEventListener('click', fn);
         return b;
       };
-      actions.append(mk('QR', 'Ver QR de', () => openQr(st), 'info'));
-      if (st.evidence_path) actions.append(mk('Foto', 'Ver foto de', () => openPhoto(st), 'secondary'));
       actions.append(mk('Editar', 'Editar', () => openDialog(st)));
-      if (st.completed_at) actions.append(mk('Reiniciar', 'Reiniciar', () => reset([st], `¿Reiniciar la estación ${st.position}? Se borra su foto.`), 'secondary'));
-      actions.append(mk('Nuevo código', 'Cambiar el código de', () => newToken(st), 'secondary'));
+      if (st.completed_at) actions.append(mk('Reiniciar', 'Reiniciar', () => reset([st], `¿Reiniciar la estación ${st.position}? Volverá a estar sin completar.`), 'secondary'));
       actions.append(mk('Eliminar', 'Eliminar', () => remove(st), 'danger'));
       item.append(info, actions);
       listEl.append(item);
@@ -119,7 +116,6 @@
     $('#fAnswers').value = st ? (st.answers || []).join('\n') : '';
     $('#fPin').value = st ? st.pin || '' : '';
     $('#fHint').value = st ? st.hint || '' : '';
-    $('#fEvidence').value = st ? st.evidence_prompt || '' : '';
     $('#fSuccess').value = st ? st.success_message || '' : '';
     dialog.showModal();
     $('#fTitle').focus();
@@ -130,10 +126,11 @@
     const answers = $('#fAnswers').value.split('\n').map((a) => a.trim()).filter(Boolean);
     const payload = {
       title: $('#fTitle').value.trim(), story: $('#fStory').value.trim(), riddle: $('#fRiddle').value.trim(),
-      pin: $('#fPin').value.trim(), hint: $('#fHint').value.trim(), answers, evidence_prompt: $('#fEvidence').value.trim() || 'Sube una foto como evidencia.',
+      pin: $('#fPin').value.trim(), hint: $('#fHint').value.trim(), answers,
       success_message: $('#fSuccess').value.trim() || '¡Muy bien! Estación completada.'
     };
     if (!payload.title || !payload.riddle) { say('Falta el título o el acertijo.', 'error'); return; }
+    if (!payload.pin) { say('Falta el PIN: es la forma de abrir la estación.', 'error'); return; }
     if (!answers.length) { say('Escribe al menos una respuesta válida.', 'error'); return; }
     dialog.close();
     await run(async () => {

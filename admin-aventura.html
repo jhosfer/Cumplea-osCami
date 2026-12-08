@@ -54,7 +54,7 @@
           <button id="logoutBtn" class="btn secondary" type="button">Cerrar sesión</button>
         </div>
       </div>
-      <p class="field-help">El <strong>QR de la estación 1</strong> es el único que entregas tú. Los de las demás aparecen en su pantalla cuando completa la anterior (también puedes verlos aquí). Las respuestas nunca se publican: solo viven en la base de datos.</p>
+      <p class="field-help">Cada estación se abre con su <strong>PIN</strong> (ya no hay QR ni foto de evidencia). Las respuestas y los PIN nunca se publican: solo viven en la base de datos.</p>
       <p id="placeholderWarn" class="notice" hidden>⚠️ Todavía hay acertijos de EJEMPLO. Edítalos antes de entregar el QR.</p>
       <ol id="stationList" class="admin-list"></ol>
     </section>
@@ -74,12 +74,11 @@
         <textarea id="fAnswers" maxlength="300" rows="3" required></textarea>
         <span class="field-help">No importan mayúsculas, tildes ni signos: "Reloj", "¡reloj!" y "RELOJ" valen igual.</span>
       </label>
-      <label>PIN para abrir la estación (opcional)
-        <input id="fPin" maxlength="30" autocomplete="off" placeholder="Ej. luna7">
-        <span class="field-help">Si lo pones, ella debe escribirlo antes de ver el acertijo. Déjalo escondido en el lugar de la estación. Mejor de 5 o más caracteres. Vacío = el QR abre directo.</span>
+      <label>PIN de la estación
+        <input id="fPin" maxlength="30" autocomplete="off" required placeholder="Ej. luna7">
+        <span class="field-help">Es la forma de abrir la estación: ella lo escribe en la página. Escóndelo en el lugar o entrégalo al ganar el juego. Mejor de 5 o más caracteres; sin tildes ni mayúsculas importa poco.</span>
       </label>
       <label>Pista (opcional) <input id="fHint" maxlength="200"></label>
-      <label>¿Qué foto debe subir? <input id="fEvidence" maxlength="200" placeholder="Ej. Una foto con tu cosa favorita"></label>
       <label>Mensaje al completar <textarea id="fSuccess" maxlength="400" rows="2"></textarea></label>
       <div class="dialog-actions">
         <button type="button" class="btn secondary" id="stCancel">Cancelar</button>

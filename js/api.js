@@ -244,7 +244,7 @@
     ['La última estación', 'Aquí empieza la sorpresa.', 'EJEMPLO: Hablo sin boca y escucho sin oídos. ¿Qué soy?', 'Lo oyes en las montañas.', ['eco'], 'Toma una foto donde estás.', '¡Completaste la aventura! 💗']
   ].map(([title, story, riddle, hint, answers, evidence_prompt, success_message], i) => ({
     id: `ds-${i + 1}`, position: i + 1, title, story, riddle, hint, answers, evidence_prompt, success_message,
-    pin: i === 1 ? 'luna' : '',                 // demo: la estación 2 pide PIN
+    pin: ['sol', 'luna', 'estrella', 'castillo'][i],   // demo: PIN de cada estación
     token: `demo-estacion-${i + 1}`, completed_at: null, evidence_path: null, created_at: new Date(1700000000000 + i * 1000).toISOString()
   })) : null;
   const demoPinOk = (st, given) => !st.pin || (!!normalizeAnswer(given) && normalizeAnswer(given) === normalizeAnswer(st.pin));
@@ -278,11 +278,24 @@
         position: st.position, title: st.title, story: st.story, riddle: st.riddle, hint: st.hint,
         evidence_prompt: st.evidence_prompt, completed: !!st.completed_at,
         success_message: st.completed_at ? st.success_message : null,
-        next_token: st.completed_at && next ? next.token : null,
+        next_token: null,
         is_last: !next, total: demoStations.length
       } };
     }
     const { data, error } = await client.rpc('adventure_open', { p_token: token, p_pin: pin || null });
+    return { data, error };
+  }
+
+  // Abre la estación cuyo PIN se escribió (sin QR). Devuelve la estación con su 'token' interno.
+  // data.error: 'wrong_pin' | 'locked'.
+  async function adventureOpenPin(pin) {
+    if (demoStations) {
+      const st = demoStations.find((o) => o.pin && demoPinOk(o, pin));
+      if (!st) return { error: null, data: { error: 'wrong_pin' } };
+      const res = await adventureOpen(st.token, pin);
+      return { error: res.error, data: res.data && !res.data.error ? { ...res.data, token: st.token } : res.data };
+    }
+    const { data, error } = await client.rpc('adventure_open_pin', { p_pin: pin });
     return { data, error };
   }
 
@@ -295,14 +308,12 @@
       if (!demoUnlocked(st)) return { error: null, data: { error: 'locked' } };
       if (!demoPinOk(st, pin)) return { error: null, data: { ok: false, error: 'pin_required' } };
       const next = demoNext(st);
-      const result = (already) => ({ ok: true, already, success_message: st.success_message, next_token: next ? next.token : null, is_last: !next });
+      const result = (already) => ({ ok: true, already, success_message: st.success_message, next_token: null, is_last: !next });
       if (st.completed_at) return { error: null, data: result(true) };
       if (!st.answers.some((a) => normalizeAnswer(a) && normalizeAnswer(a) === normalizeAnswer(answer))) {
         return { error: null, data: { ok: false, error: 'wrong_answer' } };
       }
-      if (!evidencePath) return { error: null, data: { ok: false, error: 'need_evidence' } };
       st.completed_at = new Date().toISOString();
-      st.evidence_path = evidencePath;
       return { error: null, data: result(false) };
     }
     const { data, error } = await client.rpc('adventure_submit', { p_token: token, p_answer: answer, p_evidence: evidencePath || null, p_pin: pin || null });
@@ -538,7 +549,7 @@
   window.Api = {
     state, demoCards, getCard, listCards, listAllCards, insertCard, updateCard, approveCard, listGuestPhotos, deleteCard, reorder,
     videoUrl, uploadVideo, uploadCardPhoto, removeVideo, submitGuest,
-    adventureMap, adventureOpen, adventureSubmit, adventureUpload,
+    adventureMap, adventureOpen, adventureOpenPin, adventureSubmit, adventureUpload,
     listStations, saveStation, deleteStation, resetStations, regenerateToken, evidenceUrl,
     adventureFinal, getFinalConfig, saveFinalConfig,
     photoUrl, listPhotos, uploadPhoto, addPhoto, updatePhoto, reorderPhotos, deletePhoto,

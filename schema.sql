@@ -850,6 +850,134 @@ create policy "cards_insert_guest"
   );
 
 
+-- ---------- PASO 5H · Estaciones con PIN (sin QR) y sin foto de evidencia ----------
+-- Ya no hay QR: ella escribe el PIN de la estación en la página y se abre.
+-- Tampoco se pide foto: basta con acertar la respuesta. Los códigos internos
+-- de las estaciones dejan de salir hacia el navegador (next_token = null).
+
+create or replace function public.adventure_open(p_token text, p_pin text default null)
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  s public.adventure_stations;
+  nxt public.adventure_stations;
+  total integer;
+begin
+  select * into s from public.adventure_stations where token = p_token;
+  if not found then return jsonb_build_object('error', 'not_found'); end if;
+  if not public.adventure_unlocked(s."position") then
+    return jsonb_build_object('error', 'locked');
+  end if;
+  -- Con PIN: sin él no se entrega nada de la estación (ni acertijo ni QR siguiente).
+  if not public.adventure_pin_ok(s.pin, p_pin) then
+    if coalesce(p_pin, '') = '' then
+      return jsonb_build_object('error', 'pin_required', 'position', s."position");
+    end if;
+    perform pg_sleep(0.8);                      -- frena los intentos a ciegas
+    return jsonb_build_object('error', 'wrong_pin', 'position', s."position");
+  end if;
+
+  select count(*) into total from public.adventure_stations;
+  select * into nxt from public.adventure_stations
+    where "position" > s."position" order by "position" limit 1;
+
+  return jsonb_build_object(
+    'position', s."position",
+    'title', s.title,
+    'story', s.story,
+    'riddle', s.riddle,
+    'hint', s.hint,
+    'evidence_prompt', s.evidence_prompt,
+    'completed', s.completed_at is not null,
+    'success_message', case when s.completed_at is not null then s.success_message end,
+    'next_token', null,
+    'is_last', nxt.id is null,
+    'total', total
+  );
+end;
+$$;
+grant execute on function public.adventure_open(text, text) to anon, authenticated;
+
+create or replace function public.adventure_submit(p_token text, p_answer text, p_evidence text default null, p_pin text default null)
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  s public.adventure_stations;
+  nxt public.adventure_stations;
+  answer_ok boolean;
+begin
+  select * into s from public.adventure_stations where token = p_token for update;
+  if not found then return jsonb_build_object('error', 'not_found'); end if;
+  if not public.adventure_unlocked(s."position") then
+    return jsonb_build_object('error', 'locked');
+  end if;
+  if not public.adventure_pin_ok(s.pin, p_pin) then
+    if coalesce(p_pin, '') <> '' then perform pg_sleep(0.8); end if;
+    return jsonb_build_object('ok', false, 'error', 'pin_required');
+  end if;
+
+  select * into nxt from public.adventure_stations
+    where "position" > s."position" order by "position" limit 1;
+
+  -- Ya completada: no se vuelve a pedir nada, solo se repite el resultado.
+  if s.completed_at is not null then
+    return jsonb_build_object('ok', true, 'already', true,
+      'success_message', s.success_message,
+      'next_token', null, 'is_last', nxt.id is null);
+  end if;
+
+  select exists (
+    select 1 from unnest(s.answers) as a(x)
+    where public.adventure_normalize(a.x) <> ''
+      and public.adventure_normalize(a.x) = public.adventure_normalize(p_answer)
+  ) into answer_ok;
+  if not answer_ok then
+    return jsonb_build_object('ok', false, 'error', 'wrong_answer');
+  end if;
+
+  update public.adventure_stations
+     set completed_at = now()
+   where id = s.id;
+
+  return jsonb_build_object('ok', true, 'already', false,
+    'success_message', s.success_message,
+    'next_token', null, 'is_last', nxt.id is null);
+end;
+$$;
+grant execute on function public.adventure_submit(text, text, text, text) to anon, authenticated;
+
+-- Abre la estación cuyo PIN se escribió. Sin PIN configurado no se puede abrir.
+create or replace function public.adventure_open_pin(p_pin text)
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  s public.adventure_stations;
+begin
+  if public.adventure_normalize(p_pin) <> '' then
+    select * into s from public.adventure_stations
+     where public.adventure_normalize(pin) <> ''
+       and public.adventure_normalize(pin) = public.adventure_normalize(p_pin)
+     order by "position" limit 1;
+  end if;
+  if s.id is null then
+    perform pg_sleep(0.8);                      -- frena los intentos a ciegas
+    return jsonb_build_object('error', 'wrong_pin');
+  end if;
+  return public.adventure_open(s.token, p_pin) || jsonb_build_object('token', s.token);
+end;
+$$;
+revoke all on function public.adventure_open_pin(text) from public;
+grant execute on function public.adventure_open_pin(text) to anon, authenticated;
+
 -- ---------- PASO 6 · Tu usuario como administrador ----------
 -- Hazlo DESPUÉS de crear el usuario en Authentication → Users.
 -- Cambia el correo por el tuyo (el mismo con el que creaste el usuario).

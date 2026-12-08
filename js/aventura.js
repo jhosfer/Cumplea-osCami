@@ -175,6 +175,38 @@
     }
   }
 
+  // ---- Juego contra la casa (solo estación 1): carta al azar vs. la baraja física de los invitados ----
+  const SUITS = { S: '♠', H: '♥', D: '♦', C: '♣' };
+  const SUIT_NAMES = { S: 'picas', H: 'corazones', D: 'diamantes', C: 'tréboles' };
+  const rankLabel = (r) => ({ 11: 'J', 12: 'Q', 13: 'K', 14: 'A' })[r] || String(r);
+  function randInt(n) {
+    if (window.crypto && window.crypto.getRandomValues) {
+      const a = new Uint32Array(1);
+      const limit = Math.floor(4294967296 / n) * n;
+      do { window.crypto.getRandomValues(a); } while (a[0] >= limit);
+      return a[0] % n;
+    }
+    return Math.floor(Math.random() * n);
+  }
+  function paintHouse(card) {
+    const node = $('#stHouse');
+    node.replaceChildren();
+    node.className = 'cg-card cg-small';
+    $('#stReveal').hidden = !!card;
+    $('#stAgain').hidden = !card;
+    if (!card) { node.classList.add('back'); node.setAttribute('aria-label', 'Carta de la casa, boca abajo'); return; }
+    if (card.suit === 'H' || card.suit === 'D') node.classList.add('red');
+    const corner = document.createElement('span'); corner.className = 'cg-corner'; corner.textContent = `${rankLabel(card.rank)}\n${SUITS[card.suit]}`;
+    const center = document.createElement('span'); center.className = 'cg-center';
+    const r = document.createElement('span'); r.className = 'cg-rank'; r.textContent = rankLabel(card.rank);
+    const s = document.createElement('span'); s.className = 'cg-suit'; s.textContent = SUITS[card.suit];
+    center.append(r, s);
+    node.append(corner, center);
+    node.setAttribute('aria-label', `Carta de la casa: ${rankLabel(card.rank)} de ${SUIT_NAMES[card.suit]}`);
+    if (!reduceMotion) node.classList.add('pop');
+  }
+  const revealHouse = () => paintHouse({ rank: 2 + randInt(13), suit: 'SHDC'[randInt(4)] });
+
   function showStation(data) {
     current = { token, ...data };
     $('#advStation').hidden = false;
@@ -182,6 +214,8 @@
     $('#stTitle').textContent = data.title || '';
     $('#stStory').textContent = data.story || '';
     $('#stRiddle').textContent = data.riddle || '';
+    $('#stCards').hidden = data.position !== 1;
+    if (data.position === 1) paintHouse(null);
     const hint = $('#stHint');
     hint.textContent = data.hint ? `Pista: ${data.hint}` : '';
     hint.hidden = !data.hint;
@@ -325,6 +359,8 @@
     princess.place(nodePoint(lastCompleted()));
     renderNodes();
     form.addEventListener('submit', onSubmit);
+    $('#stReveal').addEventListener('click', revealHouse);
+    $('#stAgain').addEventListener('click', () => paintHouse(null));
     $('#pinForm').addEventListener('submit', onPinSubmit);
     await openFromUrl();
   }

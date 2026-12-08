@@ -32,6 +32,9 @@
 .adv-step { font-family: 'Press Start 2P', monospace; font-size: .62rem; color: var(--pink-title); margin: 0 0 6px; }
 .adv-story { white-space: pre-line; }
 .adv-riddle { font-weight: 800; font-size: 1.12rem; background: #fff3c9; border-radius: 12px; padding: 12px 14px; white-space: pre-line; margin: 0; }
+.adv-game { background: #e6f7ff; border: 3px solid #3a1d3f; border-radius: 12px; padding: 10px 14px; margin: 0 0 12px; }
+.adv-game-title { font-family: 'Press Start 2P', monospace; font-size: .62rem; line-height: 1.6; margin: 0 0 6px; color: var(--pink-title); }
+.adv-game-text { font-weight: 700; white-space: pre-line; margin: 0; }
 .adv-done { text-align: center; }
 .adv-success { font-weight: 800; font-size: 1.1rem; white-space: pre-line; }
 .adv-qr { width: min(260px, 70vw); height: auto; border: 3px solid #3a1d3f; border-radius: 8px; background: #fff; }

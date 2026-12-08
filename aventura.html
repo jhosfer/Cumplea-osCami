@@ -16,6 +16,7 @@
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Nunito:wght@400;700;800&family=Press+Start+2P&display=swap">
   <link rel="stylesheet" href="css/styles.css">
   <link rel="stylesheet" href="css/aventura.css">
+  <link rel="stylesheet" href="css/carta.css">
 </head>
 <body class="adv-page">
   <header class="adv-header">
@@ -57,6 +58,16 @@
       <p id="stNumber" class="adv-step"></p>
       <h2 id="stTitle"></h2>
       <p id="stStory" class="adv-story"></p>
+
+      <div id="stCards" class="adv-game" hidden>
+        <p class="adv-game-title">🃏 Juego contra la casa</p>
+        <p class="adv-game-text">Cada invitado saca una carta de la baraja. Cuando todos hayan jugado, revela la carta de la casa. ¡Los de carta menor tienen reto!</p>
+        <div class="cg-flash">
+          <div id="stHouse" class="cg-card back cg-small" aria-label="Carta de la casa, boca abajo"></div>
+          <button id="stReveal" class="btn small" type="button">🃏 Revelar la carta de la casa</button>
+          <button id="stAgain" class="btn secondary small" type="button" hidden>🔄 Jugar de nuevo</button>
+        </div>
+      </div>
 
       <form id="stForm" class="stack" novalidate>
         <p id="stRiddle" class="adv-riddle"></p>

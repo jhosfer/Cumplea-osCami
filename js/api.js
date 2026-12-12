@@ -245,6 +245,7 @@
   ].map(([title, story, riddle, hint, answers, evidence_prompt, success_message], i) => ({
     id: `ds-${i + 1}`, position: i + 1, title, story, riddle, hint, answers, evidence_prompt, success_message,
     pin: ['sol', 'luna', 'estrella', 'castillo'][i],   // demo: PIN de cada estación
+    game: i === 2 ? 'EJEMPLO: Aquí escribes de qué trata el juego de esta estación.' : '',
     token: `demo-estacion-${i + 1}`, completed_at: null, evidence_path: null, created_at: new Date(1700000000000 + i * 1000).toISOString()
   })) : null;
   const demoPinOk = (st, given) => !st.pin || (!!normalizeAnswer(given) && normalizeAnswer(given) === normalizeAnswer(st.pin));
@@ -275,7 +276,7 @@
       if (!demoPinOk(st, pin)) return { error: null, data: { error: pin ? 'wrong_pin' : 'pin_required', position: st.position } };
       const next = demoNext(st);
       return { error: null, data: {
-        position: st.position, title: st.title, story: st.story, riddle: st.riddle, hint: st.hint,
+        position: st.position, title: st.title, story: st.story, riddle: st.riddle, hint: st.hint, game: st.game || '',
         evidence_prompt: st.evidence_prompt, completed: !!st.completed_at,
         success_message: st.completed_at ? st.success_message : null,
         next_token: null,

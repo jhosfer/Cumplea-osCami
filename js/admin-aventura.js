@@ -115,6 +115,7 @@
     $('#fRiddle').value = st ? st.riddle || '' : '';
     $('#fAnswers').value = st ? (st.answers || []).join('\n') : '';
     $('#fPin').value = st ? st.pin || '' : '';
+    $('#fGame').value = st ? st.game || '' : '';
     $('#fHint').value = st ? st.hint || '' : '';
     $('#fSuccess').value = st ? st.success_message || '' : '';
     dialog.showModal();
@@ -126,7 +127,7 @@
     const answers = $('#fAnswers').value.split('\n').map((a) => a.trim()).filter(Boolean);
     const payload = {
       title: $('#fTitle').value.trim(), story: $('#fStory').value.trim(), riddle: $('#fRiddle').value.trim(),
-      pin: $('#fPin').value.trim(), hint: $('#fHint').value.trim(), answers,
+      pin: $('#fPin').value.trim(), game: $('#fGame').value.trim(), hint: $('#fHint').value.trim(), answers,
       success_message: $('#fSuccess').value.trim() || '¡Muy bien! Estación completada.'
     };
     if (!payload.title || !payload.riddle) { say('Falta el título o el acertijo.', 'error'); return; }

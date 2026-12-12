@@ -978,6 +978,59 @@ $$;
 revoke all on function public.adventure_open_pin(text) from public;
 grant execute on function public.adventure_open_pin(text) to anon, authenticated;
 
+-- ---------- PASO 5I · Texto del juego de cada estación ----------
+-- Cada estación puede traer un texto con "de qué trata el juego". Se muestra
+-- cuando ella acierta el acertijo. Se escribe en admin-aventura.html.
+alter table public.adventure_stations
+  add column if not exists game text not null default '' check (char_length(game) <= 600);
+
+create or replace function public.adventure_open(p_token text, p_pin text default null)
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  s public.adventure_stations;
+  nxt public.adventure_stations;
+  total integer;
+begin
+  select * into s from public.adventure_stations where token = p_token;
+  if not found then return jsonb_build_object('error', 'not_found'); end if;
+  if not public.adventure_unlocked(s."position") then
+    return jsonb_build_object('error', 'locked');
+  end if;
+  -- Con PIN: sin él no se entrega nada de la estación (ni acertijo ni QR siguiente).
+  if not public.adventure_pin_ok(s.pin, p_pin) then
+    if coalesce(p_pin, '') = '' then
+      return jsonb_build_object('error', 'pin_required', 'position', s."position");
+    end if;
+    perform pg_sleep(0.8);                      -- frena los intentos a ciegas
+    return jsonb_build_object('error', 'wrong_pin', 'position', s."position");
+  end if;
+
+  select count(*) into total from public.adventure_stations;
+  select * into nxt from public.adventure_stations
+    where "position" > s."position" order by "position" limit 1;
+
+  return jsonb_build_object(
+    'position', s."position",
+    'title', s.title,
+    'story', s.story,
+    'riddle', s.riddle,
+    'hint', s.hint,
+    'game', s.game,
+    'evidence_prompt', s.evidence_prompt,
+    'completed', s.completed_at is not null,
+    'success_message', case when s.completed_at is not null then s.success_message end,
+    'next_token', null,
+    'is_last', nxt.id is null,
+    'total', total
+  );
+end;
+$$;
+grant execute on function public.adventure_open(text, text) to anon, authenticated;
+
 -- ---------- PASO 6 · Tu usuario como administrador ----------
 -- Hazlo DESPUÉS de crear el usuario en Authentication → Users.
 -- Cambia el correo por el tuyo (el mismo con el que creaste el usuario).

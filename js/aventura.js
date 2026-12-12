@@ -129,6 +129,10 @@
     const fin = $('#stFinale');
     next.hidden = true;
     fin.hidden = true;
+    // Texto del juego de la estación (lo escribes en el panel); aparece al acertar el acertijo.
+    const gameText = (current && current.game) || '';
+    $('#stGameText').textContent = gameText;
+    $('#stGame').hidden = !gameText;
     // El juego contra la casa (estación 1) aparece solo después de acertar el acertijo.
     const isFirst = !!current && current.position === 1;
     $('#stCards').hidden = !isFirst;

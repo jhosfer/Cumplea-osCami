@@ -247,7 +247,15 @@
 
   function wire() {
     $('#addStation').addEventListener('click', () => openDialog(null));
-    $('#resetAll').addEventListener('click', () => reset(stations.filter((s) => s.completed_at), '¿Reiniciar TODA la aventura? Se borran todas las fotos de evidencia.'));
+    $('#resetAll').addEventListener('click', async () => {
+      if (busy) return;
+      await refresh();                                   // la lista local puede estar vieja (se completó en otra pestaña)
+      const done = stations.filter((s) => s.completed_at);
+      if (!done.length) { say('No hay estaciones completadas para reiniciar.', ''); return; }
+      reset(done, '¿Reiniciar TODA la aventura? Todas las estaciones volverán a estar sin completar.');
+    });
+    // Al volver a esta pestaña se actualiza el avance (por si se probó la aventura en otra).
+    window.addEventListener('focus', () => { if (!sections.admin.hidden && !busy && !dialog.open) refresh(); });
     $('#editFinal').addEventListener('click', openFinal);
     $('#finalCancel').addEventListener('click', () => finalDialog.close());
     $('#finalForm').addEventListener('submit', saveFinal);

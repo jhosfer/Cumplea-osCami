@@ -129,6 +129,10 @@
     const fin = $('#stFinale');
     next.hidden = true;
     fin.hidden = true;
+    // El juego contra la casa (estación 1) aparece solo después de acertar el acertijo.
+    const isFirst = !!current && current.position === 1;
+    $('#stCards').hidden = !isFirst;
+    if (isFirst) paintHouse(null);
     if (res.is_last) fin.hidden = false;
     else next.hidden = false;
     $('#advPin').hidden = !!res.is_last;     // para abrir la siguiente estación con su PIN
@@ -174,8 +178,6 @@
     $('#stTitle').textContent = data.title || '';
     $('#stStory').textContent = data.story || '';
     $('#stRiddle').textContent = data.riddle || '';
-    $('#stCards').hidden = data.position !== 1;
-    if (data.position === 1) paintHouse(null);
     const hint = $('#stHint');
     hint.textContent = data.hint ? `Pista: ${data.hint}` : '';
     hint.hidden = !data.hint;

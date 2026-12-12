@@ -116,6 +116,11 @@
     $('#fAnswers').value = st ? (st.answers || []).join('\n') : '';
     $('#fPin').value = st ? st.pin || '' : '';
     $('#fGame').value = st ? st.game || '' : '';
+    $('#fVideo').value = '';
+    $('#fVideoClear').checked = false;
+    const hasVideo = !!(st && st.video_path);
+    $('#fVideoClearRow').hidden = !hasVideo;
+    $('#fVideoNow').textContent = hasVideo ? 'Ya hay un video guardado. Si subes otro, lo reemplaza.' : '';
     $('#fHint').value = st ? st.hint || '' : '';
     $('#fSuccess').value = st ? st.success_message || '' : '';
     dialog.showModal();
@@ -133,10 +138,25 @@
     if (!payload.title || !payload.riddle) { say('Falta el título o el acertijo.', 'error'); return; }
     if (!payload.pin) { say('Falta el PIN: es la forma de abrir la estación.', 'error'); return; }
     if (!answers.length) { say('Escribe al menos una respuesta válida.', 'error'); return; }
+    const videoFile = $('#fVideo').files[0];
+    if (videoFile) {
+      if (videoFile.type && !['video/mp4', 'video/webm', 'video/quicktime'].includes(videoFile.type)) { say('El video debe ser MP4, WebM o MOV.', 'error'); return; }
+      if (videoFile.size > 50 * 1024 * 1024) { say('El video pesa más de 50 MB. Comprímelo o recórtalo.', 'error'); return; }
+    }
+    const oldVideo = editing ? editing.video_path : '';
     dialog.close();
     await run(async () => {
+      if (videoFile) {
+        say('Subiendo el video…', '');
+        const up = await Api.uploadVideo(videoFile);
+        if (up.error) { say(`No se subió el video: ${friendlyError(up.error)}`, 'error'); return; }
+        payload.video_path = up.path;
+      } else if ($('#fVideoClear').checked) {
+        payload.video_path = '';
+      }
       const { error } = await Api.saveStation(editing ? editing.id : null, payload);
       if (error) { say(`No se guardó: ${friendlyError(error)}`, 'error'); return; }
+      if (oldVideo && payload.video_path !== undefined && payload.video_path !== oldVideo) await Api.removeVideo(oldVideo);
       say('Estación guardada 💗', 'ok');
       await refresh();
     });

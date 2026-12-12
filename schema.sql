@@ -981,8 +981,12 @@ grant execute on function public.adventure_open_pin(text) to anon, authenticated
 -- ---------- PASO 5I · Texto del juego de cada estación ----------
 -- Cada estación puede traer un texto con "de qué trata el juego". Se muestra
 -- cuando ella acierta el acertijo. Se escribe en admin-aventura.html.
+-- También puede traer un video sorpresa (video_path) que SOLO se entrega cuando
+-- la estación ya está completada: el nombre del archivo no sale antes.
 alter table public.adventure_stations
   add column if not exists game text not null default '' check (char_length(game) <= 600);
+alter table public.adventure_stations
+  add column if not exists video_path text not null default '';   -- video sorpresa (bucket birthday-videos)
 
 create or replace function public.adventure_open(p_token text, p_pin text default null)
 returns jsonb
@@ -1023,6 +1027,7 @@ begin
     'evidence_prompt', s.evidence_prompt,
     'completed', s.completed_at is not null,
     'success_message', case when s.completed_at is not null then s.success_message end,
+    'video_path', case when s.completed_at is not null and s.video_path <> '' then s.video_path end,
     'next_token', null,
     'is_last', nxt.id is null,
     'total', total
@@ -1030,6 +1035,59 @@ begin
 end;
 $$;
 grant execute on function public.adventure_open(text, text) to anon, authenticated;
+
+create or replace function public.adventure_submit(p_token text, p_answer text, p_evidence text default null, p_pin text default null)
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  s public.adventure_stations;
+  nxt public.adventure_stations;
+  answer_ok boolean;
+begin
+  select * into s from public.adventure_stations where token = p_token for update;
+  if not found then return jsonb_build_object('error', 'not_found'); end if;
+  if not public.adventure_unlocked(s."position") then
+    return jsonb_build_object('error', 'locked');
+  end if;
+  if not public.adventure_pin_ok(s.pin, p_pin) then
+    if coalesce(p_pin, '') <> '' then perform pg_sleep(0.8); end if;
+    return jsonb_build_object('ok', false, 'error', 'pin_required');
+  end if;
+
+  select * into nxt from public.adventure_stations
+    where "position" > s."position" order by "position" limit 1;
+
+  -- Ya completada: no se vuelve a pedir nada, solo se repite el resultado.
+  if s.completed_at is not null then
+    return jsonb_build_object('ok', true, 'already', true,
+      'success_message', s.success_message,
+      'video_path', case when s.video_path <> '' then s.video_path end,
+      'next_token', null, 'is_last', nxt.id is null);
+  end if;
+
+  select exists (
+    select 1 from unnest(s.answers) as a(x)
+    where public.adventure_normalize(a.x) <> ''
+      and public.adventure_normalize(a.x) = public.adventure_normalize(p_answer)
+  ) into answer_ok;
+  if not answer_ok then
+    return jsonb_build_object('ok', false, 'error', 'wrong_answer');
+  end if;
+
+  update public.adventure_stations
+     set completed_at = now()
+   where id = s.id;
+
+  return jsonb_build_object('ok', true, 'already', false,
+    'success_message', s.success_message,
+      'video_path', case when s.video_path <> '' then s.video_path end,
+    'next_token', null, 'is_last', nxt.id is null);
+end;
+$$;
+grant execute on function public.adventure_submit(text, text, text, text) to anon, authenticated;
 
 -- ---------- PASO 6 · Tu usuario como administrador ----------
 -- Hazlo DESPUÉS de crear el usuario en Authentication → Users.

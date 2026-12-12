@@ -82,6 +82,14 @@
         <textarea id="fGame" maxlength="600" rows="4" placeholder="Ej. Busca a 5 invitados: cada uno tiene una letra y te la da si cumples su reto."></textarea>
         <span class="field-help">Se muestra a la cumpleañera cuando acierta el acertijo, para que sepa qué hacer con los invitados.</span>
       </label>
+      <label>Video sorpresa (opcional)
+        <input id="fVideo" type="file" accept="video/mp4,video/webm,video/quicktime">
+        <span id="fVideoNow" class="field-help"></span>
+        <span class="field-help">Se revela cuando ella acierta el acertijo. MP4, WebM o MOV, máximo 50 MB.</span>
+      </label>
+      <label id="fVideoClearRow" hidden>
+        <input id="fVideoClear" type="checkbox"> Quitar el video actual
+      </label>
       <label>Pista (opcional) <input id="fHint" maxlength="200"></label>
       <label>Mensaje al completar <textarea id="fSuccess" maxlength="400" rows="2"></textarea></label>
       <div class="dialog-actions">

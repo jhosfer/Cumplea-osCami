@@ -129,6 +129,12 @@
     const fin = $('#stFinale');
     next.hidden = true;
     fin.hidden = true;
+    // Video sorpresa: el servidor solo manda su nombre cuando la estación ya está completada.
+    const vid = $('#stVideo');
+    const url = res.video_path ? window.Api.videoUrl(res.video_path) : '';
+    $('#stVideoBox').hidden = !res.video_path;
+    $('#stVideoDemo').hidden = !(res.video_path && !url);
+    if (url) { vid.src = url; vid.hidden = false; } else { vid.removeAttribute('src'); vid.hidden = true; }
     // Texto del juego de la estación (lo escribes en el panel); aparece al acertar el acertijo.
     const gameText = (current && current.game) || '';
     $('#stGameText').textContent = gameText;
@@ -177,6 +183,9 @@
   function showStation(data) {
     current = { token, ...data };
     $('#advPin').hidden = true;
+    const oldVid = $('#stVideo');
+    oldVid.pause();
+    oldVid.removeAttribute('src');
     $('#advStation').hidden = false;
     $('#stNumber').textContent = `Estación ${data.position} de ${data.total || mapData.length}`;
     $('#stTitle').textContent = data.title || '';

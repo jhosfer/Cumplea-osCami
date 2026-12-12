@@ -160,6 +160,7 @@
   }
 
   function videoUrl(path) {
+    if (!client) return '';
     const { bucket, name } = locate(path);
     return client.storage.from(bucket).getPublicUrl(name).data.publicUrl;
   }
@@ -246,6 +247,7 @@
     id: `ds-${i + 1}`, position: i + 1, title, story, riddle, hint, answers, evidence_prompt, success_message,
     pin: ['sol', 'luna', 'estrella', 'castillo'][i],   // demo: PIN de cada estación
     game: i === 2 ? 'EJEMPLO: Aquí escribes de qué trata el juego de esta estación.' : '',
+    video_path: i === 2 ? 'demo.mp4' : '',
     token: `demo-estacion-${i + 1}`, completed_at: null, evidence_path: null, created_at: new Date(1700000000000 + i * 1000).toISOString()
   })) : null;
   const demoPinOk = (st, given) => !st.pin || (!!normalizeAnswer(given) && normalizeAnswer(given) === normalizeAnswer(st.pin));
@@ -276,7 +278,7 @@
       if (!demoPinOk(st, pin)) return { error: null, data: { error: pin ? 'wrong_pin' : 'pin_required', position: st.position } };
       const next = demoNext(st);
       return { error: null, data: {
-        position: st.position, title: st.title, story: st.story, riddle: st.riddle, hint: st.hint, game: st.game || '',
+        position: st.position, title: st.title, story: st.story, riddle: st.riddle, hint: st.hint, game: st.game || '', video_path: st.completed_at && st.video_path ? st.video_path : null,
         evidence_prompt: st.evidence_prompt, completed: !!st.completed_at,
         success_message: st.completed_at ? st.success_message : null,
         next_token: null,
@@ -309,7 +311,7 @@
       if (!demoUnlocked(st)) return { error: null, data: { error: 'locked' } };
       if (!demoPinOk(st, pin)) return { error: null, data: { ok: false, error: 'pin_required' } };
       const next = demoNext(st);
-      const result = (already) => ({ ok: true, already, success_message: st.success_message, next_token: null, is_last: !next });
+      const result = (already) => ({ ok: true, already, success_message: st.success_message, video_path: st.video_path || null, next_token: null, is_last: !next });
       if (st.completed_at) return { error: null, data: result(true) };
       if (!st.answers.some((a) => normalizeAnswer(a) && normalizeAnswer(a) === normalizeAnswer(answer))) {
         return { error: null, data: { ok: false, error: 'wrong_answer' } };
@@ -368,7 +370,9 @@
     }
     const { error } = await client.from('adventure_stations').delete().eq('id', station.id);
     if (error) return { error, storageError: null };
-    return { error: null, storageError: (await removeEvidence([station.evidence_path])).error };
+    const storageError = (await removeEvidence([station.evidence_path])).error;
+    if (station.video_path) await removeVideo(station.video_path);
+    return { error: null, storageError };
   }
 
   // Deja una estación (o todas) como si no se hubiera jugado: borra la foto también.

@@ -117,6 +117,7 @@
     $('#fPin').value = st ? st.pin || '' : '';
     $('#fGame').value = st ? st.game || '' : '';
     $('#fVideo').value = '';
+    dlgMsg('');
     $('#fVideoClear').checked = false;
     const hasVideo = !!(st && st.video_path);
     $('#fVideoClearRow').hidden = !hasVideo;
@@ -127,38 +128,63 @@
     $('#fTitle').focus();
   }
 
+  // Los avisos del formulario salen DENTRO del cuadro (el de la página queda tapado mientras está abierto).
+  function dlgMsg(text, kind) {
+    const m = $('#stDlgMsg');
+    m.textContent = text || '';
+    m.dataset.kind = kind || '';
+    m.hidden = !text;
+    if (text) m.scrollIntoView({ block: 'nearest' });
+  }
+
   async function onSave(ev) {
     ev.preventDefault();
+    if (busy) return;
+    dlgMsg('');
     const answers = $('#fAnswers').value.split('\n').map((a) => a.trim()).filter(Boolean);
     const payload = {
       title: $('#fTitle').value.trim(), story: $('#fStory').value.trim(), riddle: $('#fRiddle').value.trim(),
       pin: $('#fPin').value.trim(), game: $('#fGame').value.trim(), hint: $('#fHint').value.trim(), answers,
       success_message: $('#fSuccess').value.trim() || '¡Muy bien! Estación completada.'
     };
-    if (!payload.title || !payload.riddle) { say('Falta el título o el acertijo.', 'error'); return; }
-    if (!payload.pin) { say('Falta el PIN: es la forma de abrir la estación.', 'error'); return; }
-    if (!answers.length) { say('Escribe al menos una respuesta válida.', 'error'); return; }
+    if (!payload.title || !payload.riddle) { dlgMsg('Falta el título o el acertijo.', 'error'); return; }
+    if (!payload.pin) { dlgMsg('Falta el PIN: es la forma de abrir la estación.', 'error'); return; }
+    if (!answers.length) { dlgMsg('Escribe al menos una respuesta válida.', 'error'); return; }
     const videoFile = $('#fVideo').files[0];
     if (videoFile) {
-      if (videoFile.type && !['video/mp4', 'video/webm', 'video/quicktime'].includes(videoFile.type)) { say('El video debe ser MP4, WebM o MOV.', 'error'); return; }
-      if (videoFile.size > 50 * 1024 * 1024) { say('El video pesa más de 50 MB. Comprímelo o recórtalo.', 'error'); return; }
+      const mb = (videoFile.size / 1048576).toFixed(1);
+      const okType = !videoFile.type || ['video/mp4', 'video/webm', 'video/quicktime'].includes(videoFile.type);
+      if (!okType) { dlgMsg(`Ese archivo es "${videoFile.type}". El video debe ser MP4, WebM o MOV.`, 'error'); return; }
+      if (videoFile.size > 50 * 1024 * 1024) { dlgMsg(`El video pesa ${mb} MB y el máximo es 50 MB. Recórtalo o comprímelo y súbelo otra vez.`, 'error'); return; }
     }
     const oldVideo = editing ? editing.video_path : '';
-    dialog.close();
+    const saveBtn = $('#stSave');
+    saveBtn.disabled = true;
+    const label = saveBtn.textContent;
     await run(async () => {
-      if (videoFile) {
-        say('Subiendo el video…', '');
-        const up = await Api.uploadVideo(videoFile);
-        if (up.error) { say(`No se subió el video: ${friendlyError(up.error)}`, 'error'); return; }
-        payload.video_path = up.path;
-      } else if ($('#fVideoClear').checked) {
-        payload.video_path = '';
+      try {
+        if (videoFile) {
+          saveBtn.textContent = 'Subiendo video…';
+          dlgMsg(`Subiendo el video (${(videoFile.size / 1048576).toFixed(1)} MB)… no cierres esta ventana.`, '');
+          const up = await Api.uploadVideo(videoFile);
+          if (up.error) { dlgMsg(`No se subió el video: ${friendlyError(up.error)}`, 'error'); return; }
+          payload.video_path = up.path;
+        } else if ($('#fVideoClear').checked) {
+          payload.video_path = '';
+        }
+        saveBtn.textContent = 'Guardando…';
+        const { error } = await Api.saveStation(editing ? editing.id : null, payload);
+        if (error) { dlgMsg(`No se guardó: ${friendlyError(error)}`, 'error'); return; }
+        if (oldVideo && payload.video_path !== undefined && payload.video_path !== oldVideo) await Api.removeVideo(oldVideo);
+        dialog.close();
+        say(videoFile ? 'Estación guardada con su video 💗' : 'Estación guardada 💗', 'ok');
+        await refresh();
+      } catch (err) {
+        dlgMsg(`Algo falló: ${friendlyError(err)}`, 'error');
+      } finally {
+        saveBtn.disabled = false;
+        saveBtn.textContent = label;
       }
-      const { error } = await Api.saveStation(editing ? editing.id : null, payload);
-      if (error) { say(`No se guardó: ${friendlyError(error)}`, 'error'); return; }
-      if (oldVideo && payload.video_path !== undefined && payload.video_path !== oldVideo) await Api.removeVideo(oldVideo);
-      say('Estación guardada 💗', 'ok');
-      await refresh();
     });
   }
 

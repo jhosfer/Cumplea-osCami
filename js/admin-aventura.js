@@ -250,6 +250,27 @@
     return new File([blob], 'foto.jpg', { type: 'image/jpeg' });
   }
 
+  // Muestra si hay foto guardada (con vista previa) o cuál se va a subir.
+  let previewUrl = '';
+  function showPhotoState() {
+    const note = $('#gPhotoNow');
+    const img = $('#gPhotoPreview');
+    if (previewUrl) { URL.revokeObjectURL(previewUrl); previewUrl = ''; }
+    const file = $('#gPhoto').files[0];
+    if (file && (!file.type || file.type.startsWith('image/'))) {
+      previewUrl = URL.createObjectURL(file);
+      img.src = previewUrl; img.hidden = false;
+      note.textContent = `📤 Foto elegida (${(file.size / 1048576).toFixed(1)} MB): se sube al pulsar Guardar.`;
+    } else if (finalPhoto) {
+      const url = Api.videoUrl(finalPhoto);
+      if (url) { img.src = url; img.hidden = false; } else { img.hidden = true; }
+      note.textContent = '✅ Ya hay una foto guardada (esta es). Si subes otra, la reemplaza.';
+    } else {
+      img.hidden = true; img.removeAttribute('src');
+      note.textContent = 'Todavía no hay foto guardada.';
+    }
+  }
+
   async function openFinal() {
     const { data, error } = await Api.getFinalConfig();
     if (error) { say(`No se pudo cargar: ${friendlyError(error)}`, 'error'); return; }
@@ -264,7 +285,7 @@
     $('#gPhoto').value = '';
     $('#gPhotoClear').checked = false;
     $('#gPhotoClearRow').hidden = !finalPhoto;
-    $('#gPhotoNow').textContent = finalPhoto ? 'Ya hay una foto guardada. Si subes otra, la reemplaza.' : '';
+    showPhotoState();
     finalMsg('');
     finalDialog.showModal();
   }
@@ -300,8 +321,16 @@
         const { error } = await Api.saveFinalConfig(payload);
         if (error) { finalMsg(`No se guardó: ${friendlyError(error)}`, 'error'); return; }
         if (oldPhoto && payload.photo_path !== undefined && payload.photo_path !== oldPhoto) await Api.removeVideo(oldPhoto);
+        // Comprueba que la foto de verdad quedó en la base.
+        if (photoFile) {
+          const back = await Api.getFinalConfig();
+          if (!back.data || back.data.photo_path !== payload.photo_path) {
+            finalMsg('La foto se subió pero NO quedó guardada en la sorpresa. ¿Ejecutaste el PASO 5J de schema.sql en Supabase?', 'error');
+            return;
+          }
+        }
         finalDialog.close();
-        say('Sorpresa final guardada 🎫', 'ok');
+        say(photoFile ? 'Sorpresa final guardada con su foto 📸✅' : 'Sorpresa final guardada 🎫', 'ok');
       } catch (err) {
         finalMsg(`Algo falló: ${friendlyError(err)}`, 'error');
       } finally {
@@ -342,6 +371,8 @@
     // Al volver a esta pestaña se actualiza el avance (por si se probó la aventura en otra).
     window.addEventListener('focus', () => { if (!sections.admin.hidden && !busy && !dialog.open) refresh(); });
     $('#editFinal').addEventListener('click', openFinal);
+    $('#gPhoto').addEventListener('change', showPhotoState);
+    $('#gPhotoClear').addEventListener('change', () => { if ($('#gPhotoClear').checked) { $('#gPhotoNow').textContent = '🗑 La foto actual se quitará al guardar.'; $('#gPhotoPreview').hidden = true; } else showPhotoState(); });
     $('#finalCancel').addEventListener('click', () => finalDialog.close());
     $('#finalForm').addEventListener('submit', saveFinal);
     $('#stCancel').addEventListener('click', () => dialog.close());

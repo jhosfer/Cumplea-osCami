@@ -536,3 +536,5 @@ a.btn.is-locked { opacity: .55; cursor: not-allowed; }
 /* Aviso dentro del cuadro de edición de estaciones */
 .dlg-msg { margin: 8px 0 0; font-weight: 700; }
 .dlg-msg[data-kind="error"] { color: var(--red); }
+
+.photo-preview { display: block; max-width: 220px; max-height: 160px; object-fit: cover; border: 3px solid #3a1d3f; border-radius: 10px; margin-top: 6px; }

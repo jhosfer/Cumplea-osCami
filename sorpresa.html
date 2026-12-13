@@ -6,7 +6,7 @@
   <meta name="robots" content="noindex, nofollow">
   <title>Tu sorpresa ✈️</title>
   <meta name="theme-color" content="#2b1d52">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src https://*.supabase.co; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: https://*.supabase.co; connect-src https://*.supabase.co; base-uri 'none'; form-action 'none'">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -47,6 +47,10 @@
         </aside>
       </div>
     </article>
+
+    <figure id="finalPhotoBox" class="final-photo" hidden>
+      <img id="finalPhoto" alt="Una foto para ti" decoding="async">
+    </figure>
 
     <section id="clues" class="panel clues" hidden aria-label="Mensaje final">
       <p id="cluesIntro"></p>

@@ -222,6 +222,34 @@
   const finalDialog = $('#finalDialog');
   const lines = (id) => $(id).value.split('\n').map((x) => x.trim()).filter(Boolean);
 
+  let finalPhoto = '';
+  function finalMsg(text, kind) {
+    const m = $('#finalMsg');
+    m.textContent = text || '';
+    m.dataset.kind = kind || '';
+    m.hidden = !text;
+    if (text) m.scrollIntoView({ block: 'nearest' });
+  }
+
+  // Reduce la foto en el navegador (lado largo 1600 px, JPG) para que pese poco.
+  async function shrinkImage(file) {
+    let source;
+    try { source = await createImageBitmap(file, { imageOrientation: 'from-image' }); }
+    catch (e) { source = await createImageBitmap(file); }
+    const scale = Math.min(1, 1600 / Math.max(source.width, source.height));
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.max(1, Math.round(source.width * scale));
+    canvas.height = Math.max(1, Math.round(source.height * scale));
+    const ctx = canvas.getContext('2d');
+    ctx.fillStyle = '#fff';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.drawImage(source, 0, 0, canvas.width, canvas.height);
+    if (source.close) source.close();
+    const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.85));
+    if (!blob) throw new Error('No pude leer esa foto. Prueba con otra (JPG o PNG).');
+    return new File([blob], 'foto.jpg', { type: 'image/jpeg' });
+  }
+
   async function openFinal() {
     const { data, error } = await Api.getFinalConfig();
     if (error) { say(`No se pudo cargar: ${friendlyError(error)}`, 'error'); return; }
@@ -232,6 +260,12 @@
     $('#gNote').value = f.boarding_note || ''; $('#gIntro').value = f.clues_intro || '';
     $('#gClues').value = (f.clues || []).join('\n'); $('#gFinal').value = f.final_message || '';
     $('#finalWarn').hidden = !(f.clues || []).some((c) => /^\s*EJEMPLO/i.test(c));
+    finalPhoto = f.photo_path || '';
+    $('#gPhoto').value = '';
+    $('#gPhotoClear').checked = false;
+    $('#gPhotoClearRow').hidden = !finalPhoto;
+    $('#gPhotoNow').textContent = finalPhoto ? 'Ya hay una foto guardada. Si subes otra, la reemplaza.' : '';
+    finalMsg('');
     finalDialog.showModal();
   }
 
@@ -244,11 +278,36 @@
       boarding_note: $('#gNote').value.trim(), clues_intro: $('#gIntro').value.trim(),
       clues: lines('#gClues'), final_message: $('#gFinal').value.trim()
     };
-    finalDialog.close();
+    const photoFile = $('#gPhoto').files[0];
+    if (photoFile && photoFile.type && !photoFile.type.startsWith('image/')) { finalMsg('Ese archivo no es una foto (usa JPG o PNG).', 'error'); return; }
+    const oldPhoto = finalPhoto;
+    const btn = $('#finalSave');
+    const label = btn.textContent;
+    btn.disabled = true;
     await run(async () => {
-      const { error } = await Api.saveFinalConfig(payload);
-      if (error) { say(`No se guardó: ${friendlyError(error)}`, 'error'); return; }
-      say('Sorpresa final guardada 🎫', 'ok');
+      try {
+        if (photoFile) {
+          btn.textContent = 'Subiendo foto…';
+          finalMsg('Subiendo la foto… no cierres esta ventana.', '');
+          const small = await shrinkImage(photoFile);
+          const up = await Api.uploadCardPhoto(small);
+          if (up.error) { finalMsg(`No se subió la foto: ${friendlyError(up.error)}`, 'error'); return; }
+          payload.photo_path = up.path;
+        } else if ($('#gPhotoClear').checked) {
+          payload.photo_path = '';
+        }
+        btn.textContent = 'Guardando…';
+        const { error } = await Api.saveFinalConfig(payload);
+        if (error) { finalMsg(`No se guardó: ${friendlyError(error)}`, 'error'); return; }
+        if (oldPhoto && payload.photo_path !== undefined && payload.photo_path !== oldPhoto) await Api.removeVideo(oldPhoto);
+        finalDialog.close();
+        say('Sorpresa final guardada 🎫', 'ok');
+      } catch (err) {
+        finalMsg(`Algo falló: ${friendlyError(err)}`, 'error');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = label;
+      }
     });
   }
 

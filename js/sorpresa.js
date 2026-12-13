@@ -56,6 +56,9 @@
     $('#skyLocked').hidden = true;
     $('#ticket').hidden = false;
 
+    const photoUrl = d.photo_path ? window.Api.videoUrl(d.photo_path) : '';
+    if (photoUrl) { $('#finalPhoto').src = photoUrl; $('#finalPhotoBox').hidden = false; }
+
     clues = (d.clues || []).filter(Boolean);
     $('#cluesIntro').textContent = d.clues_intro || '';
     $('#finalMessage').textContent = d.final_message || '';

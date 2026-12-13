@@ -30,3 +30,7 @@
 .clues-list { padding-left: 1.3rem; display: grid; gap: 10px; }
 .clues-list li { background: #fff3c9; border-radius: 12px; padding: 10px 14px; font-weight: 700; white-space: pre-line; }
 .final-message { font-weight: 800; font-size: 1.1rem; text-align: center; white-space: pre-line; color: var(--pink-title); }
+
+/* Foto de la sorpresa final */
+.final-photo { margin: 18px auto; max-width: 520px; padding: 8px; background: #fff; border: 3px solid #3a1d3f; border-radius: 14px; box-shadow: 0 4px 0 #3a1d3f; transform: rotate(-1deg); }
+.final-photo img { display: block; width: 100%; height: auto; border-radius: 8px; }

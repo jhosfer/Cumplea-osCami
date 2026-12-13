@@ -1089,6 +1089,43 @@ end;
 $$;
 grant execute on function public.adventure_submit(text, text, text, text) to anon, authenticated;
 
+-- ---------- PASO 5J · Foto en la sorpresa final ----------
+-- La foto se guarda en el bucket de fotos (felicitaciones). Su nombre solo sale de
+-- la base cuando ya se completaron todas las estaciones (adventure_final()).
+alter table public.adventure_final
+  add column if not exists photo_path text not null default '';
+
+create or replace function public.adventure_final()
+returns jsonb
+language plpgsql
+security definer
+set search_path = public
+stable
+as $$
+declare
+  f public.adventure_final%rowtype;
+begin
+  if exists (select 1 from public.adventure_stations) is false
+     or exists (select 1 from public.adventure_stations where completed_at is null) then
+    return jsonb_build_object('error', 'locked');
+  end if;
+  select * into f from public.adventure_final where id = 1;
+  if not found then
+    return jsonb_build_object('error', 'not_found');
+  end if;
+  return jsonb_build_object(
+    'passenger', f.passenger, 'flight_code', f.flight_code, 'origin', f.origin,
+    'destinations', to_jsonb(f.destinations), 'departure', f.departure,
+    'gate', f.gate, 'seat', f.seat, 'boarding_note', f.boarding_note,
+    'clues_intro', f.clues_intro, 'clues', to_jsonb(f.clues),
+    'final_message', f.final_message,
+    'photo_path', case when f.photo_path <> '' then f.photo_path end
+  );
+end;
+$$;
+revoke all on function public.adventure_final() from public;
+grant execute on function public.adventure_final() to anon, authenticated;
+
 -- ---------- PASO 6 · Tu usuario como administrador ----------
 -- Hazlo DESPUÉS de crear el usuario en Authentication → Users.
 -- Cambia el correo por el tuyo (el mismo con el que creaste el usuario).

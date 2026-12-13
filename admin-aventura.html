@@ -120,6 +120,15 @@
         <span class="field-help">Se muestran de a una. Borra las de EJEMPLO.</span>
       </label>
       <label>Mensaje final (opcional) <textarea id="gFinal" rows="3" maxlength="600"></textarea></label>
+      <label>Foto de la sorpresa (opcional)
+        <input id="gPhoto" type="file" accept="image/*">
+        <span id="gPhotoNow" class="field-help"></span>
+        <span class="field-help">Se muestra en la sorpresa final, debajo del ticket. Se reduce sola para que pese poco.</span>
+      </label>
+      <label id="gPhotoClearRow" hidden>
+        <input id="gPhotoClear" type="checkbox"> Quitar la foto actual
+      </label>
+      <p id="finalMsg" class="dlg-msg" role="status" aria-live="polite" hidden></p>
       <p id="finalWarn" class="notice" hidden>⚠️ Aún tienes pistas de EJEMPLO.</p>
       <div class="dialog-actions">
         <button type="button" class="btn secondary" id="finalCancel">Cancelar</button>
